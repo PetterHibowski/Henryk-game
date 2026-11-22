@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piggsprett</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; overflow: hidden; color: #fff; background: radial-gradient(ellipse at 50% 15%, #272c67 0%, #111432 55%, #090b1a 100%); }
+    .game { width: min(920px, 94vw); }
+    header { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 0 4px 12px; }
+    h1 { margin: 0; font-size: clamp(25px, 5vw, 40px); letter-spacing: .04em; color: #fff; text-shadow: 0 0 22px #856cff; }
+    .score { padding: 9px 15px; border: 1px solid #7775ff77; background: #15183caa; border-radius: 14px; font-weight: 800; color: #c7c8ff; }
+    .score b { color: white; font-size: 1.2em; margin-left: 6px; }
+    .screen { position: relative; border: 2px solid #706fff; border-radius: 20px; overflow: hidden; box-shadow: 0 0 35px #6462ff44, inset 0 0 40px #4144a522; background: #111532; }
+    canvas { display:block; width:100%; height:auto; touch-action: manipulation; }
+    .cover { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; background:#090c22a8; }
+    .cover[hidden] { display:none; }
+    .card { max-width: 420px; padding: 22px 28px; border:1px solid #8d8bff88; border-radius:22px; background:#171a43eF; box-shadow:0 12px 45px #07091b99; }
+    .card h2 { margin:0 0 8px; font-size:clamp(23px, 4vw, 32px); }
+    .card p { margin:8px 0 16px; color:#d3d4ff; line-height:1.5; }
+    button { border:0; border-radius:13px; padding:12px 24px; color:#17133d; background:#a8ffdf; font:inherit; font-weight:900; cursor:pointer; box-shadow:0 4px 0 #51ba9e; }
+    button:hover { filter:brightness(1.08); transform:translateY(-1px); }
+    .help { text-align:center; color:#b8baff; margin:13px 0 0; font-size:14px; }
+    kbd { border:1px solid #7779bd; border-bottom-width:3px; border-radius:6px; padding:2px 7px; color:#fff; background:#22264f; }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header><h1>âš¡ PIGGSPRETT âš¡</h1><div><span class="score">NIVÃ… <b id="level">1</b></span> <span class="score">POENG <b id="score">0</b></span></div></header>
+    <div class="screen">
+      <canvas id="scene" width="900" height="420" aria-label="Spill: hopp over piggene"></canvas>
+      <div class="cover" id="cover">
+        <div class="card"><h2 id="title">Klar for Ã¥ hoppe?</h2><p id="message">Trykk pÃ¥ knappen, sÃ¥ lÃ¸per figuren av seg selv. Hopp over piggene!</p><button id="start">START SPILLET</button></div>
+      </div>
+    </div>
+    <p class="help">Hopp med <kbd>MELLOMROM</kbd>, <kbd>â†‘</kbd> eller trykk pÃ¥ skjermen</p>
+  </main>
+<script>
+(() => {
+  const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score'), levelEl=document.getElementById('level'), cover = document.getElementById('cover');
+  const title = document.getElementById('title'), message = document.getElementById('message'), startButton = document.getElementById('start');
+  const W = canvas.width, H = canvas.height, floor = 345;
+  let player, spikes, particles, score, speed, running = false, last = 0, spawnIn = 0, best = 0, level=1, bestLevel=1;
+  try { best = Number(localStorage.getItem('piggsprett-best')) || 0; bestLevel=Number(localStorage.getItem('piggsprett-level'))||1; } catch (_) {}
+  function scoreForLevel(n) { return n<=1 ? 0 : n===2 ? 1000 : 10000+(n-3)*10000; }
+  function levelForScore(points) {
+    if(points<1000) return 1;
+    if(points<10000) return 2;
+    if(points<20000) return 3;
+    return 4+Math.floor((points-20000)/10000);
+  }
+  function reset() {
+    player = { x: 125, y: floor - 38, size: 38, vy: 0, onGround: true, rotation: 0 };
+    spikes = []; particles = []; level=bestLevel; score = scoreForLevel(level); speed = 285; spawnIn = 1.35;
+    scoreEl.textContent = Math.floor(score); levelEl.textContent=level; running = true; cover.hidden = true; last = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function jump() {
+    if (!running) return;
+    if (player.onGround) { player.vy = -690; player.onGround = false; puff(player.x + 18, floor, '#8fffe0', 7); }
+  }
+  function endGame() {
+    running = false;
+    const finalScore = Math.floor(score);
+    if (finalScore > best) { best = finalScore; try { localStorage.setItem('piggsprett-best', String(best)); } catch (_) {} }
+    title.textContent = 'Oi! En pigg!';
+    message.textContent = `Du fikk ${finalScore} poeng. Rekorden din er ${best}. PrÃ¸v igjen!`;
+    startButton.textContent = 'SPILL IGJEN'; cover.hidden = false;
+  }
+  function puff(x, y, color, amount) {
+    for (let i=0;i<amount;i++) particles.push({x,y,vx:(Math.random()-.5)*180,vy:-Math.random()*150,life:.5,max:.5,color,size:3+Math.random()*4});
+  }
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min((now-last)/1000, .035); last=now;
+    update(dt); draw(); requestAnimationFrame(loop);
+  }
+  function update(dt) {
+    score += dt * 10;
+    level=levelForScore(score);
+    if(level>bestLevel){bestLevel=level;try{localStorage.setItem('piggsprett-level',String(bestLevel));}catch(_){}}
+    levelEl.textContent=level;
+    // Farten Ã¸ker raskere, og pausene mellom piggene blir kortere etter hvert.
+    speed = Math.min(540, 285 + score * 1.8);
+    scoreEl.textContent = Math.floor(score);
+    const previousBottom = player.y + player.size;
+    player.vy += 1850*dt; player.y += player.vy*dt;
+    if (player.y + player.size >= floor) { player.y=floor-player.size; player.vy=0; player.onGround=true; player.rotation=0; }
+    else player.rotation += dt*5.5;
+    spawnIn -= dt;
+    if (spawnIn <= 0) {
+      if (level >= 5 && Math.random() < 0.32) {
+        // Fra nivÃ¥ 5 kommer det fly som mÃ¥ unngÃ¥s.
+        const h=30, y=floor-(95+Math.random()*115);
+        spikes.push({x:W+10,w:74,h,type:'plane',y});
+      } else if (score > 90 && Math.random() < 0.24) {
+        // Rekker med opptil 100 firkanter; noen har en pigg oppÃ¥ seg.
+        const maxCount=Math.min(100, 2+Math.floor((score-90)/18));
+        const count=1+Math.floor(Math.random()*maxCount);
+        const size=21;
+        for(let i=0;i<count;i++) {
+          spikes.push({x:W+10+i*(size+2),w:size,h:size,type:'block',y:floor-size,spikeTop:Math.random()<0.28});
+        }
+      } else if (score > 35 && Math.random() < 0.38) {
+        // Flygende blokker svever over bakken.
+        const size=34+Math.random()*12, y=floor-(80+Math.random()*65);
+        spikes.push({x:W+10,w:size,h:size,type:'block',y});
+      } else {
+        const size=29+Math.random()*14;
+        spikes.push({x:W+10,w:size,h:size+5,type:'spike'});
+      }
+      spawnIn=Math.max(.9, 1.45+Math.random()*.7-score*.0015);
+    }
+    for (const s of spikes) s.x -= speed*dt;
+    spikes = spikes.filter(s => s.x+s.w > -10);
+    const px=player.x+5, py=player.y+5, ps=player.size-10;
+    for (const s of spikes) {
+      const obstacleY=(s.type==='block'||s.type==='plane') ? s.y : floor-s.h+8;
+      const obstacleBottom=(s.type==='block'||s.type==='plane') ? s.y+s.h : floor;
+      const overlapsX=px+ps > s.x+5 && px < s.x+s.w-5;
+      if (s.type==='block' && s.spikeTop && overlapsX && py+ps > obstacleY-23 && py < obstacleY+5) { endGame(); return; }
+      if (s.type==='block' && !s.spikeTop && overlapsX && player.vy >= 0 && previousBottom <= obstacleY+5 && player.y+player.size >= obstacleY) {
+        player.y=obstacleY-player.size; player.vy=0; player.onGround=true; player.rotation=0;
+        continue;
+      }
+      if (overlapsX && py+ps > obstacleY+4 && py < obstacleBottom-4) { endGame(); return; }
+    }
+    for (const p of particles) { p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=350*dt; p.life-=dt; }
+    particles=particles.filter(p=>p.life>0);
+  }
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    const palettes=[['#24295b','#10142e'],['#244b67','#10283d'],['#563663','#251638'],['#60402e','#2b1e35']];
+    const palette=palettes[(level-1)%palettes.length];
+    const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,palette[0]); sky.addColorStop(1,palette[1]); ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+    // GlÃ¸dende ruter i bakgrunnen
+    ctx.strokeStyle='#777cff18'; ctx.lineWidth=1;
+    for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=18;y<floor;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    // Stjerner
+    for(let i=0;i<24;i++){const x=(i*137+score*13)%W, y=25+(i*61)%235;ctx.fillStyle='#d4d5ff88';ctx.fillRect(W-x,y,2,2);}
+    ctx.fillStyle='#393c85'; ctx.fillRect(0,floor,W,H-floor);
+    ctx.fillStyle='#76f6d0'; ctx.fillRect(0,floor,W,5);
+    ctx.fillStyle='#5559af'; for(let x=0;x<W;x+=36){const shift=(score*speed*.1)%36;ctx.fillRect(x-shift,floor+19,18,4);}
+    // Pigger
+    for(const s of spikes){
+      if(s.type==='plane'){
+        // Lite tegnet fly
+        ctx.save();ctx.translate(s.x,s.y);ctx.shadowColor='#ff8b5d';ctx.shadowBlur=12;
+        ctx.fillStyle='#ff805e';ctx.beginPath();ctx.moveTo(0,11);ctx.lineTo(49,11);ctx.lineTo(72,16);ctx.lineTo(49,21);ctx.lineTo(0,21);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#ffd36d';ctx.beginPath();ctx.moveTo(25,11);ctx.lineTo(39,0);ctx.lineTo(49,0);ctx.lineTo(45,11);ctx.closePath();ctx.fill();
+        ctx.beginPath();ctx.moveTo(24,21);ctx.lineTo(42,31);ctx.lineTo(50,31);ctx.lineTo(44,21);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#b9f5ff';ctx.fillRect(12,13,8,5);ctx.fillRect(27,13,8,5);ctx.restore();
+      } else if(s.type==='block'){
+        ctx.save();ctx.shadowColor='#ffb64d';ctx.shadowBlur=16;ctx.fillStyle='#ffbd59';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.shadowBlur=0;
+        ctx.strokeStyle='#ffe5ad';ctx.lineWidth=3;ctx.strokeRect(s.x+2,s.y+2,s.w-4,s.h-4);ctx.fillStyle='#71428f';ctx.fillRect(s.x+5,s.y+9,4,5);ctx.fillRect(s.x+s.w-9,s.y+9,4,5);
+        if(s.spikeTop){ctx.beginPath();ctx.moveTo(s.x+3,s.y+1);ctx.lineTo(s.x+s.w/2,s.y-20);ctx.lineTo(s.x+s.w-3,s.y+1);ctx.closePath();ctx.fillStyle='#ff6387';ctx.fill();ctx.strokeStyle='#ffd0dc';ctx.lineWidth=1.5;ctx.stroke();}
+        ctx.restore();
+      } else {
+        ctx.beginPath();ctx.moveTo(s.x,floor);ctx.lineTo(s.x+s.w/2,floor-s.h);ctx.lineTo(s.x+s.w,floor);ctx.closePath();ctx.fillStyle='#ff6387';ctx.fill();ctx.strokeStyle='#ffd0dc';ctx.lineWidth=2;ctx.stroke();
+      }
+    }
+    // Hoppende firkant
+    ctx.save();ctx.translate(player.x+player.size/2,player.y+player.size/2);ctx.rotate(player.rotation);
+    ctx.shadowColor='#7dffdf';ctx.shadowBlur=18;ctx.fillStyle='#a7ffe1';ctx.fillRect(-player.size/2,-player.size/2,player.size,player.size);
+    ctx.shadowBlur=0;ctx.fillStyle='#30356d';ctx.fillRect(-10,-7,5,7);ctx.fillRect(5,-7,5,7);ctx.fillStyle='#6c59d9';ctx.fillRect(-8,7,16,4);ctx.restore();
+    for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);}ctx.globalAlpha=1;
+  }
+  startButton.addEventListener('click', reset);
+  window.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault(); if(!running) reset(); else jump();} });
+  canvas.addEventListener('pointerdown', () => running ? jump() : reset());
+  draw();
+})();
+</script>
+</body>
+</html>
+
