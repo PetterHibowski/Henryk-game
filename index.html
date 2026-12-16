@@ -170,7 +170,7 @@
     speed = Math.min(540, 285 + score * 1.8);
     scoreEl.textContent = Math.floor(score);
     // Flere typer hemmelige myntruter dukker opp gjennom banen.
-    if(score>12 && Math.random()<dt*.34 && !spikes.some(s=>s.type==='coin')) {
+    if(score>12 && Math.random()<dt*.10 && !spikes.some(s=>s.type==='coin')) {
       const count=4+Math.floor(Math.random()*5), startX=W+30, baseY=floor-(75+Math.random()*40), route=Math.floor(Math.random()*4);
       for(let i=0;i<count;i++) {
         let y=baseY;
