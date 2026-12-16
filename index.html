@@ -183,7 +183,7 @@
     speed = Math.min(540, 285 + score * 1.8);
     scoreEl.textContent = Math.floor(score);
     // Flere typer hemmelige myntruter dukker opp gjennom banen.
-    if(score>12 && Math.random()<dt*.10 && !spikes.some(s=>s.type==='coin')) {
+    if(score>12 && Math.random()<dt*.10 && !spikes.some(s=>s.type==='coin'||s.type==='lava')) {
       const count=4+Math.floor(Math.random()*5), startX=W+30, baseY=floor-(75+Math.random()*40), route=Math.floor(Math.random()*4);
       for(let i=0;i<count;i++) {
         let y=baseY;
@@ -196,11 +196,21 @@
     }
     const previousBottom = player.y + player.size;
     player.vy += 1850*dt; player.y += player.vy*dt;
-    if (player.y + player.size >= floor) { player.y=floor-player.size; player.vy=0; player.onGround=true; player.rotation=0; }
+    const overLava=spikes.some(s=>s.type==='lava'&&player.x+player.size>s.x&&player.x<s.x+s.w);
+    if(overLava)player.onGround=false;
+    if (player.y + player.size >= floor && !overLava) { player.y=floor-player.size; player.vy=0; player.onGround=true; player.rotation=0; }
     else player.rotation += dt*5.5;
+    if(player.y>H){endGame();return;}
     spawnIn -= dt;
     if (spawnIn <= 0) {
-      if (level >= 5 && Math.random() < 0.32) {
+      if(score>60 && Math.random()<.16) {
+        // Hemmelig rute: hopp ned på en liten plattform med mynter; lavaen ligger under.
+        const pitX=W+10,pitW=158,platformY=floor-54,platformX=pitX+18,platformW=116;
+        spikes.push({type:'lava',x:pitX,w:pitW,h:H-floor});
+        spikes.push({type:'block',x:platformX,y:platformY,w:platformW,h:18,secretPlatform:true});
+        for(let i=0;i<4;i++)spikes.push({type:'coin',x:platformX+8+i*27,y:platformY-25,w:22,h:22});
+        const size=34;spikes.push({x:pitX+pitW+52,w:size,h:size+6,type:'spike'});
+      } else if (level >= 5 && Math.random() < 0.32) {
         // Fra nivå 5 kommer det fly som må unngås.
         const h=30, y=floor-(95+Math.random()*115);
         spikes.push({x:W+10,w:74,h,type:'plane',y});
@@ -233,6 +243,7 @@
         }
         continue;
       }
+      if(s.type==='lava')continue;
       if(s.type==='collected') continue;
       const obstacleY=(s.type==='block'||s.type==='plane') ? s.y : floor-s.h+8;
       const obstacleBottom=(s.type==='block'||s.type==='plane') ? s.y+s.h : floor;
@@ -242,6 +253,7 @@
         player.y=obstacleY-player.size; player.vy=0; player.onGround=true; player.rotation=0;
         continue;
       }
+      if(s.type==='block'&&s.secretPlatform)continue;
       if (overlapsX && py+ps > obstacleY+4 && py < obstacleBottom-4) { endGame(); return; }
     }
     for (const p of particles) { p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=350*dt; p.life-=dt; }
@@ -284,6 +296,10 @@
         const bob=Math.sin((score*8+s.x)*.04)*3;ctx.save();ctx.shadowColor='#ffe58c';ctx.shadowBlur=14;ctx.fillStyle='#ffdb59';ctx.beginPath();ctx.arc(s.x+11,s.y+11+bob,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff2b0';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#aa6b24';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('★',s.x+11,s.y+15+bob);ctx.restore();continue;
       }
       if(s.type==='collected')continue;
+      if(s.type==='lava'){
+        const lava=ctx.createLinearGradient(0,floor,0,H);lava.addColorStop(0,'#ff632e');lava.addColorStop(.35,'#ca253f');lava.addColorStop(1,'#4c173e');ctx.fillStyle=lava;ctx.fillRect(s.x,floor-1,s.w,H-floor+1);
+        ctx.save();ctx.shadowColor='#ff562e';ctx.shadowBlur=16;ctx.strokeStyle='#ffd85e';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=s.w;i+=8){const y=floor+Math.sin((i+score*9)*.045)*4;if(i===0)ctx.moveTo(s.x+i,y);else ctx.lineTo(s.x+i,y);}ctx.stroke();ctx.restore();continue;
+      }
       if(s.type==='plane'){
         // Lite tegnet fly
         ctx.save();ctx.translate(s.x,s.y);ctx.shadowColor='#ff8b5d';ctx.shadowBlur=12;
@@ -292,8 +308,9 @@
         ctx.beginPath();ctx.moveTo(24,21);ctx.lineTo(42,31);ctx.lineTo(50,31);ctx.lineTo(44,21);ctx.closePath();ctx.fill();
         ctx.fillStyle='#b9f5ff';ctx.fillRect(12,13,8,5);ctx.fillRect(27,13,8,5);ctx.restore();
       } else if(s.type==='block'){
-        ctx.save();ctx.shadowColor='#ffb64d';ctx.shadowBlur=16;ctx.fillStyle='#ffbd59';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.shadowBlur=0;
-        ctx.strokeStyle='#ffe5ad';ctx.lineWidth=3;ctx.strokeRect(s.x+2,s.y+2,s.w-4,s.h-4);ctx.fillStyle='#71428f';ctx.fillRect(s.x+5,s.y+9,4,5);ctx.fillRect(s.x+s.w-9,s.y+9,4,5);
+        ctx.save();ctx.shadowColor=s.secretPlatform?'#4dfcff':'#ffb64d';ctx.shadowBlur=16;ctx.fillStyle=s.secretPlatform?'#369ab2':'#ffbd59';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.shadowBlur=0;
+        ctx.strokeStyle=s.secretPlatform?'#b9ffff':'#ffe5ad';ctx.lineWidth=3;ctx.strokeRect(s.x+2,s.y+2,s.w-4,s.h-4);
+        if(!s.secretPlatform){ctx.fillStyle='#71428f';ctx.fillRect(s.x+5,s.y+9,4,5);ctx.fillRect(s.x+s.w-9,s.y+9,4,5);}
         if(s.spikeTop){ctx.beginPath();ctx.moveTo(s.x+3,s.y+1);ctx.lineTo(s.x+s.w/2,s.y-20);ctx.lineTo(s.x+s.w-3,s.y+1);ctx.closePath();ctx.fillStyle='#ff6387';ctx.fill();ctx.strokeStyle='#ffd0dc';ctx.lineWidth=1.5;ctx.stroke();}
         ctx.restore();
       } else {
