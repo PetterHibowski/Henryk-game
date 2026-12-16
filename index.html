@@ -174,15 +174,6 @@
     for(let i=0;i<8;i++)for(let bit of [1,2,4])if(!(i&bit)){ctx.beginPath();ctx.moveTo(points[i][0],points[i][1]);ctx.lineTo(points[i|bit][0],points[i|bit][1]);ctx.stroke();}
     ctx.restore();
   }
-  function drawSceneryBlock(x,bottom,w,h,depth,colors) {
-    const y=bottom-h;ctx.save();ctx.globalAlpha=.56;
-    ctx.fillStyle=colors[1];ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w+depth,y-depth*.58);ctx.lineTo(x+w+depth,bottom-depth*.58);ctx.lineTo(x+w,bottom);ctx.closePath();ctx.fill();
-    ctx.fillStyle=colors[2];ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+depth,y-depth*.58);ctx.lineTo(x+w+depth,y-depth*.58);ctx.lineTo(x+w,y);ctx.closePath();ctx.fill();
-    ctx.fillStyle=colors[0];ctx.fillRect(x,y,w,h);
-    ctx.strokeStyle='#ffffff27';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2);
-    ctx.fillStyle='#b7eaff35';for(let wy=y+13;wy<bottom-8;wy+=22)for(let wx=x+10;wx<x+w-5;wx+=19)ctx.fillRect(wx,wy,7,10);
-    ctx.restore();
-  }
   function update(dt) {
     score += dt * 10;
     level=levelForScore(score);
@@ -271,12 +262,13 @@
     const horizon=145, flow=(score*2)%34;ctx.save();ctx.strokeStyle='#9ca4ff20';ctx.lineWidth=1;
     for(let x=-360;x<=W+360;x+=90){ctx.beginPath();ctx.moveTo(W/2+(x-W/2)*.04,horizon);ctx.lineTo(x,floor);ctx.stroke();}
     for(let i=0;i<7;i++){const t=(i*34+flow)%238,y=horizon+Math.pow(t/238,1.8)*(floor-horizon);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}ctx.restore();
-    const sceneryColors=[['#343c79','#222953','#5662a4'],['#28556c','#19384e','#47809a'],['#503263','#34204d','#795198'],['#604638','#3a2a40','#91704c']][(level-1)%4];
-    for(let i=-1;i<12;i++){const worldX=i*112, x=((worldX-score*18)%(W+224)+W+224)%(W+224)-112;const height=48+(i*37%73+73)%73,width=48+(i*19%38+38)%38,depth=18+(i*11%18+18)%18;drawSceneryBlock(x,floor-5,width,height,depth,sceneryColors);}
     const bgWidth=W+90, bgX=(start,rate)=>((start-score*rate+45)%bgWidth+bgWidth)%bgWidth-45;
     drawDepthCube(bgX(135,3),85,27,score*.025,'#85eaff');
     drawDepthCube(bgX(740,2),165,19,-score*.031,'#d29aff');
     drawDepthCube(bgX(430,1.5),52,13,score*.045,'#ffe58c');
+    drawDepthCube(bgX(310,1.8),225,15,-score*.022,'#74ffd8');
+    drawDepthCube(bgX(570,2.4),115,22,score*.019,'#ff88c8');
+    drawDepthCube(bgX(900,1.3),195,12,-score*.028,'#a9b7ff');
     // 3D-gulv med lys overside, skrå kant og mørk front.
     const front=ctx.createLinearGradient(0,floor+9,0,H);front.addColorStop(0,'#34366f');front.addColorStop(1,'#171936');ctx.fillStyle=front;ctx.fillRect(0,floor+9,W,H-floor-9);
     ctx.fillStyle='#6972c4';ctx.beginPath();ctx.moveTo(0,floor);ctx.lineTo(W,floor);ctx.lineTo(W,floor+9);ctx.lineTo(0,floor+9);ctx.closePath();ctx.fill();
