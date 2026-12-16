@@ -198,17 +198,23 @@
     player.vy += 1850*dt; player.y += player.vy*dt;
     const overLava=spikes.some(s=>s.type==='lava'&&player.x+player.size>s.x&&player.x<s.x+s.w);
     if(overLava)player.onGround=false;
+    if(overLava&&player.y+player.size>=floor+62){endGame();return;}
     if (player.y + player.size >= floor && !overLava) { player.y=floor-player.size; player.vy=0; player.onGround=true; player.rotation=0; }
     else player.rotation += dt*5.5;
     if(player.y>H){endGame();return;}
     spawnIn -= dt;
     if (spawnIn <= 0) {
-      if(score>60 && Math.random()<.16) {
-        // Hemmelig underjordisk tunnel med mynter på en plattform over lava.
-        const pitX=W+10,pitW=158,platformY=floor+38,platformX=pitX+18,platformW=116;
+      if(spikes.some(s=>s.type==='lava')) {
+        spawnIn=.25;
+      } else if(score>60 && Math.random()<.16) {
+        // Hemmelig tunnel med opptil 20 plattformer over lava.
+        const pitX=W+10,routeCount=6+Math.floor(Math.random()*15),platformY=floor+38,platformW=46,gap=48,step=platformW+gap,pitW=routeCount*step-gap;
         spikes.push({type:'lava',x:pitX,w:pitW,h:H-floor});
-        spikes.push({type:'block',x:platformX,y:platformY,w:platformW,h:14,secretPlatform:true});
-        for(let i=0;i<4;i++)spikes.push({type:'coin',x:platformX+8+i*27,y:platformY-28,w:22,h:22});
+        for(let i=0;i<routeCount;i++){
+          const platformX=pitX+14+i*step;
+          spikes.push({type:'block',x:platformX,y:platformY,w:platformW,h:14,secretPlatform:true});
+          if(i%2===0)spikes.push({type:'coin',x:platformX+12,y:platformY-28,w:22,h:22});
+        }
         const size=34;spikes.push({x:pitX+pitW+52,w:size,h:size+6,type:'spike'});
       } else if (level >= 5 && Math.random() < 0.32) {
         // Fra nivå 5 kommer det fly som må unngås.
