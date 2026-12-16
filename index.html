@@ -249,6 +249,9 @@
       }
     }
     // Hoppende firkant
+    const supportY=player.onGround ? player.y+player.size : floor;
+    const shadowScale=Math.max(.42,1-Math.max(0,floor-(player.y+player.size))/210);
+    ctx.save();ctx.globalAlpha=player.onGround ? .34 : .16;ctx.fillStyle='#080b22';ctx.beginPath();ctx.ellipse(player.x+player.size/2,supportY+3,player.size*.72*shadowScale,6*shadowScale,0,0,Math.PI*2);ctx.fill();ctx.restore();
     ctx.save();ctx.translate(player.x+player.size/2,player.y+player.size/2);ctx.rotate(player.rotation);
     const skin=skins[selectedSkin];
     if(skin.threeD){const d=8;ctx.shadowColor=skin.glow;ctx.shadowBlur=18;ctx.fillStyle=skin.side;ctx.beginPath();ctx.moveTo(-player.size/2,-player.size/2);ctx.lineTo(-player.size/2+d,-player.size/2-d);ctx.lineTo(player.size/2+d,-player.size/2-d);ctx.lineTo(player.size/2,-player.size/2);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(player.size/2,-player.size/2);ctx.lineTo(player.size/2+d,-player.size/2-d);ctx.lineTo(player.size/2+d,player.size/2-d);ctx.lineTo(player.size/2,player.size/2);ctx.closePath();ctx.fill();}
