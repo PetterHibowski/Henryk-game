@@ -208,7 +208,7 @@
         spawnIn=.25;
       } else if(score>60 && Math.random()<.16) {
         // Hemmelig tunnel med opptil 20 plattformer over lava.
-        const pitX=W+10,routeCount=6+Math.floor(Math.random()*15),platformY=floor+38,platformW=105,gap=48,step=platformW+gap,pitW=routeCount*step-gap;
+        const pitX=W+10,routeCount=6+Math.floor(Math.random()*15),platformY=floor+38,platformW=105,gap=115,step=platformW+gap,pitW=routeCount*step-gap;
         spikes.push({type:'lava',x:pitX,w:pitW,h:H-floor});
         for(let i=0;i<routeCount;i++){
           const platformX=pitX+14+i*step;
