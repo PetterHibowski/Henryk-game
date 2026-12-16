@@ -218,9 +218,14 @@
     for(let y=18;y<floor;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
     // Stjerner
     for(let i=0;i<24;i++){const x=(i*137+score*13)%W, y=25+(i*61)%235;ctx.fillStyle='#d4d5ff88';ctx.fillRect(W-x,y,2,2);}
-    ctx.fillStyle='#393c85'; ctx.fillRect(0,floor,W,H-floor);
-    ctx.fillStyle='#76f6d0'; ctx.fillRect(0,floor,W,5);
-    ctx.fillStyle='#5559af'; for(let x=0;x<W;x+=36){const shift=(score*speed*.1)%36;ctx.fillRect(x-shift,floor+19,18,4);}
+    // 3D-gulv med lys overside, skrå kant og mørk front.
+    const front=ctx.createLinearGradient(0,floor+9,0,H);front.addColorStop(0,'#34366f');front.addColorStop(1,'#171936');ctx.fillStyle=front;ctx.fillRect(0,floor+9,W,H-floor-9);
+    ctx.fillStyle='#6972c4';ctx.beginPath();ctx.moveTo(0,floor);ctx.lineTo(W,floor);ctx.lineTo(W,floor+9);ctx.lineTo(0,floor+9);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#a8ffdf';ctx.fillRect(0,floor,W,3);
+    ctx.fillStyle='#414a91';ctx.fillRect(0,floor+9,W,3);
+    const tileShift=(score*speed*.1)%72;
+    for(let x=-72;x<W+72;x+=72){const tx=x-tileShift;ctx.fillStyle='#ffffff12';ctx.fillRect(tx,floor+12,2,H-floor-12);ctx.fillStyle='#11142f55';ctx.fillRect(tx+35,floor+20,29,4);ctx.fillStyle='#6d75c022';ctx.fillRect(tx+5,floor+31,56,2);}
+    ctx.fillStyle='#ffffff12';ctx.fillRect(0,H-3,W,3);
     // Pigger
     for(const s of spikes){
       if(s.type==='coin'){
