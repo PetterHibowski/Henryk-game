@@ -7,7 +7,7 @@
   <style>
     :root { color-scheme: dark; font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; overflow: hidden; color: #fff; background: radial-gradient(ellipse at 50% 15%, #272c67 0%, #111432 55%, #090b1a 100%); }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; overflow-x: hidden; overflow-y: auto; padding:14px 0; color: #fff; background: radial-gradient(ellipse at 50% 15%, #272c67 0%, #111432 55%, #090b1a 100%); }
     .game { width: min(920px, 94vw); }
     header { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 0 4px 12px; }
     h1 { margin: 0; font-size: clamp(25px, 5vw, 40px); letter-spacing: .04em; color: #fff; text-shadow: 0 0 22px #856cff; }
@@ -27,6 +27,7 @@
     .skin-choice { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid #7775ff88; border-radius:12px; color:#fff; background:#15183caa; font-size:14px; box-shadow:none; }
     .skin-choice[aria-pressed="true"] { outline:2px solid #a8ffdf; outline-offset:2px; }
     .skin-swatch { width:19px; height:19px; border:2px solid #ffffffaa; border-radius:5px; background:var(--swatch); box-shadow:0 0 10px var(--swatch); }
+    .wallet { text-align:center; margin:-4px 0 9px; color:#ffe58c; font-weight:900; }
     .help { text-align:center; color:#b8baff; margin:13px 0 0; font-size:14px; }
     kbd { border:1px solid #7779bd; border-bottom-width:3px; border-radius:6px; padding:2px 7px; color:#fff; background:#22264f; }
   </style>
@@ -41,7 +42,13 @@
       <button class="skin-choice" type="button" data-skin="galaxy" aria-pressed="false"><span class="skin-swatch" style="--swatch:#a979ff"></span>Galakse</button>
       <button class="skin-choice" type="button" data-skin="gold" aria-pressed="false"><span class="skin-swatch" style="--swatch:#ffd85e"></span>Gull</button>
       <button class="skin-choice" type="button" data-skin="ocean" aria-pressed="false"><span class="skin-swatch" style="--swatch:#62dfff"></span>Hav</button>
+      <button class="skin-choice" type="button" data-skin="ruby" aria-pressed="false"><span class="skin-swatch" style="--swatch:#ff5576"></span>Rubin · 5</button>
+      <button class="skin-choice" type="button" data-skin="emerald" aria-pressed="false"><span class="skin-swatch" style="--swatch:#42f0a0"></span>Smaragd · 8</button>
+      <button class="skin-choice" type="button" data-skin="ice" aria-pressed="false"><span class="skin-swatch" style="--swatch:#b9f5ff"></span>Is · 10</button>
+      <button class="skin-choice" type="button" data-skin="robot" aria-pressed="false"><span class="skin-swatch" style="--swatch:#bec8e8"></span>Robot · 12</button>
+      <button class="skin-choice" type="button" data-skin="shadow" aria-pressed="false"><span class="skin-swatch" style="--swatch:#a58cff"></span>Skygge · 15</button>
     </div>
+    <div class="wallet">🪙 Mynter: <span id="coins">0</span> · Finn hemmelige myntruter!</div>
     <div class="screen">
       <canvas id="scene" width="900" height="420" aria-label="Spill: hopp over piggene"></canvas>
       <div class="cover" id="cover">
@@ -57,18 +64,44 @@
   const title = document.getElementById('title'), message = document.getElementById('message'), startButton = document.getElementById('start');
   const W = canvas.width, H = canvas.height, floor = 345;
   const skins = {
-    mint: { base:'#a7ffe1', glow:'#7dffdf', face:'#30356d', accent:'#6c59d9' },
-    flame: { base:'#ff704d', glow:'#ff895e', face:'#43203d', accent:'#ffd36d' },
-    galaxy: { base:'#a979ff', glow:'#d18bff', face:'#34205e', accent:'#65eaff' },
-    gold: { base:'#ffd85e', glow:'#ffe176', face:'#5c3a13', accent:'#ff8c44' },
-    ocean: { base:'#62dfff', glow:'#73ddff', face:'#183a69', accent:'#e6fdff' }
+    mint: { base:'#a7ffe1', side:'#52bda3', glow:'#7dffdf', face:'#30356d', accent:'#6c59d9' },
+    flame: { base:'#ff704d', side:'#bd3c4c', glow:'#ff895e', face:'#43203d', accent:'#ffd36d', price:3 },
+    galaxy: { base:'#a979ff', side:'#6045ae', glow:'#d18bff', face:'#34205e', accent:'#65eaff', price:4 },
+    gold: { base:'#ffd85e', side:'#c18b2e', glow:'#ffe176', face:'#5c3a13', accent:'#ff8c44', price:5 },
+    ocean: { base:'#62dfff', side:'#287db5', glow:'#73ddff', face:'#183a69', accent:'#e6fdff', price:3 },
+    ruby: { base:'#ff5576', side:'#a91f55', glow:'#ff5576', face:'#4c1738', accent:'#ffd3df', price:5, threeD:true },
+    emerald: { base:'#42f0a0', side:'#16875e', glow:'#42f0a0', face:'#124d47', accent:'#d2ffe7', price:8, threeD:true },
+    ice: { base:'#b9f5ff', side:'#4d9ec1', glow:'#b9f5ff', face:'#234d70', accent:'#ffffff', price:10, threeD:true },
+    robot: { base:'#bec8e8', side:'#687596', glow:'#aebeff', face:'#25304b', accent:'#56e7ff', price:12, threeD:true },
+    shadow: { base:'#a58cff', side:'#513b8c', glow:'#a58cff', face:'#17142d', accent:'#ff56cd', price:15, threeD:true }
   };
+  let coins=0, unlockedSkins=['mint'];
+  try { coins=Number(localStorage.getItem('piggsprett-coins'))||0; const saved=JSON.parse(localStorage.getItem('piggsprett-unlocked')||'["mint"]'); if(Array.isArray(saved)) unlockedSkins=Array.from(new Set(['mint',...saved.filter(n=>skins[n])])); } catch (_) {}
+  const coinsEl=document.getElementById('coins');
+  const skinNames={mint:'Mint',flame:'Flammer',galaxy:'Galakse',gold:'Gull',ocean:'Hav',ruby:'Rubin',emerald:'Smaragd',ice:'Is',robot:'Robot',shadow:'Skygge'};
+  function refreshSkinButtons() {
+    document.querySelectorAll('.skin-choice').forEach(button=>{
+      const name=button.dataset.skin, skin=skins[name], unlocked=unlockedSkins.includes(name);
+      button.setAttribute('aria-pressed',String(selectedSkin===name));
+      button.title=unlocked ? `Velg ${skinNames[name]}` : `Lås opp for ${skin.price} mynter`;
+      button.style.opacity=unlocked?'1':'.62';
+      button.innerHTML=`<span class="skin-swatch" style="--swatch:${skin.base}"></span>${skinNames[name]}${!unlocked&&skin.price?` · ${skin.price} 🪙`:''}`;
+    });
+    coinsEl.textContent=coins;
+  }
   let selectedSkin='mint';
   try { const savedSkin=localStorage.getItem('piggsprett-skin'); if(skins[savedSkin]) selectedSkin=savedSkin; } catch (_) {}
+  if(!unlockedSkins.includes(selectedSkin)) selectedSkin='mint';
   function chooseSkin(name) {
     if(!skins[name]) return;
+    if(!unlockedSkins.includes(name)) {
+      const price=skins[name].price;
+      if(coins<price) { message.textContent=`Finn mynter på hemmelige ruter! Dette skinet koster ${price} mynter.`; title.textContent='Skinet er låst'; startButton.textContent='FORTSETT'; cover.hidden=false; running=false; return; }
+      coins-=price; unlockedSkins.push(name);
+      try { localStorage.setItem('piggsprett-coins',String(coins)); localStorage.setItem('piggsprett-unlocked',JSON.stringify(unlockedSkins)); } catch (_) {}
+    }
     selectedSkin=name;
-    document.querySelectorAll('.skin-choice').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.skin===name)));
+    refreshSkinButtons();
     try { localStorage.setItem('piggsprett-skin',name); } catch (_) {}
     if(player) draw();
   }
@@ -116,6 +149,11 @@
     // Farten øker raskere, og pausene mellom piggene blir kortere etter hvert.
     speed = Math.min(540, 285 + score * 1.8);
     scoreEl.textContent = Math.floor(score);
+    // En hemmelig bue med mynter dukker opp høyt over banen.
+    if(score>25 && Math.random()<dt*.16 && !spikes.some(s=>s.type==='coin')) {
+      const count=3+Math.floor(Math.random()*3), startX=W+30, arcY=floor-105;
+      for(let i=0;i<count;i++) spikes.push({type:'coin',x:startX+i*36,y:arcY-Math.sin(i/(count-1)*Math.PI)*55,w:22,h:22});
+    }
     const previousBottom = player.y + player.size;
     player.vy += 1850*dt; player.y += player.vy*dt;
     if (player.y + player.size >= floor) { player.y=floor-player.size; player.vy=0; player.onGround=true; player.rotation=0; }
@@ -148,6 +186,14 @@
     spikes = spikes.filter(s => s.x+s.w > -10);
     const px=player.x+5, py=player.y+5, ps=player.size-10;
     for (const s of spikes) {
+      if(s.type==='coin') {
+        if(px+ps>s.x && px<s.x+s.w && py+ps>s.y && py<s.y+s.h) {
+          s.type='collected'; coins++; coinsEl.textContent=coins; puff(s.x+11,s.y+11,'#ffe58c',10);
+          try { localStorage.setItem('piggsprett-coins',String(coins)); } catch (_) {}
+        }
+        continue;
+      }
+      if(s.type==='collected') continue;
       const obstacleY=(s.type==='block'||s.type==='plane') ? s.y : floor-s.h+8;
       const obstacleBottom=(s.type==='block'||s.type==='plane') ? s.y+s.h : floor;
       const overlapsX=px+ps > s.x+5 && px < s.x+s.w-5;
@@ -177,6 +223,10 @@
     ctx.fillStyle='#5559af'; for(let x=0;x<W;x+=36){const shift=(score*speed*.1)%36;ctx.fillRect(x-shift,floor+19,18,4);}
     // Pigger
     for(const s of spikes){
+      if(s.type==='coin'){
+        const bob=Math.sin((score*8+s.x)*.04)*3;ctx.save();ctx.shadowColor='#ffe58c';ctx.shadowBlur=14;ctx.fillStyle='#ffdb59';ctx.beginPath();ctx.arc(s.x+11,s.y+11+bob,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff2b0';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#aa6b24';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('★',s.x+11,s.y+15+bob);ctx.restore();continue;
+      }
+      if(s.type==='collected')continue;
       if(s.type==='plane'){
         // Lite tegnet fly
         ctx.save();ctx.translate(s.x,s.y);ctx.shadowColor='#ff8b5d';ctx.shadowBlur=12;
@@ -196,7 +246,9 @@
     // Hoppende firkant
     ctx.save();ctx.translate(player.x+player.size/2,player.y+player.size/2);ctx.rotate(player.rotation);
     const skin=skins[selectedSkin];
+    if(skin.threeD){const d=8;ctx.shadowColor=skin.glow;ctx.shadowBlur=18;ctx.fillStyle=skin.side;ctx.beginPath();ctx.moveTo(-player.size/2,-player.size/2);ctx.lineTo(-player.size/2+d,-player.size/2-d);ctx.lineTo(player.size/2+d,-player.size/2-d);ctx.lineTo(player.size/2,-player.size/2);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(player.size/2,-player.size/2);ctx.lineTo(player.size/2+d,-player.size/2-d);ctx.lineTo(player.size/2+d,player.size/2-d);ctx.lineTo(player.size/2,player.size/2);ctx.closePath();ctx.fill();}
     ctx.shadowColor=skin.glow;ctx.shadowBlur=18;ctx.fillStyle=skin.base;ctx.fillRect(-player.size/2,-player.size/2,player.size,player.size);
+    if(skin.threeD){ctx.shadowBlur=0;ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.strokeRect(-player.size/2+2,-player.size/2+2,player.size-4,player.size-4);ctx.fillStyle='#ffffff77';ctx.beginPath();ctx.moveTo(-player.size/2+4,-player.size/2+4);ctx.lineTo(player.size/2-4,-player.size/2+4);ctx.lineTo(player.size/2-11,-player.size/2+10);ctx.lineTo(-player.size/2+4,-player.size/2+10);ctx.closePath();ctx.fill();}
     ctx.shadowBlur=0;ctx.fillStyle=skin.face;ctx.fillRect(-10,-7,5,7);ctx.fillRect(5,-7,5,7);ctx.fillStyle=skin.accent;ctx.fillRect(-8,7,16,4);
     if(selectedSkin==='flame') { ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(6,-25);ctx.lineTo(4,-18);ctx.lineTo(10,-21);ctx.lineTo(6,-13);ctx.lineTo(-5,-13);ctx.closePath();ctx.fillStyle='#ffd36d';ctx.fill(); }
     if(selectedSkin==='galaxy') { ctx.fillStyle='#fff1a8';ctx.fillRect(-13,-13,3,3);ctx.fillRect(10,9,3,3);ctx.fillRect(10,-14,2,2); }
@@ -209,6 +261,7 @@
   window.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault(); if(!running) reset(); else jump();} });
   canvas.addEventListener('pointerdown', () => running ? jump() : reset());
   player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0}; score=0;
+  refreshSkinButtons();
   draw();
 })();
 </script>
