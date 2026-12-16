@@ -47,6 +47,16 @@
       <button class="skin-choice" type="button" data-skin="ice" aria-pressed="false"><span class="skin-swatch" style="--swatch:#b9f5ff"></span>Is · 10</button>
       <button class="skin-choice" type="button" data-skin="robot" aria-pressed="false"><span class="skin-swatch" style="--swatch:#bec8e8"></span>Robot · 12</button>
       <button class="skin-choice" type="button" data-skin="shadow" aria-pressed="false"><span class="skin-swatch" style="--swatch:#a58cff"></span>Skygge · 15</button>
+      <button class="skin-choice" type="button" data-skin="lava" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="candy" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="toxic" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="crystal" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="wood" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="steel" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="rainbow" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="ghost" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="dragon" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" data-skin="comet" aria-pressed="false"></button>
     </div>
     <div class="wallet">🪙 Mynter: <span id="coins">0</span> · Finn hemmelige myntruter!</div>
     <div class="screen">
@@ -65,20 +75,30 @@
   const W = canvas.width, H = canvas.height, floor = 345;
   const skins = {
     mint: { base:'#a7ffe1', side:'#52bda3', glow:'#7dffdf', face:'#30356d', accent:'#6c59d9' },
-    flame: { base:'#ff704d', side:'#bd3c4c', glow:'#ff895e', face:'#43203d', accent:'#ffd36d', price:3 },
-    galaxy: { base:'#a979ff', side:'#6045ae', glow:'#d18bff', face:'#34205e', accent:'#65eaff', price:4 },
-    gold: { base:'#ffd85e', side:'#c18b2e', glow:'#ffe176', face:'#5c3a13', accent:'#ff8c44', price:5 },
-    ocean: { base:'#62dfff', side:'#287db5', glow:'#73ddff', face:'#183a69', accent:'#e6fdff', price:3 },
-    ruby: { base:'#ff5576', side:'#a91f55', glow:'#ff5576', face:'#4c1738', accent:'#ffd3df', price:5, threeD:true },
-    emerald: { base:'#42f0a0', side:'#16875e', glow:'#42f0a0', face:'#124d47', accent:'#d2ffe7', price:8, threeD:true },
-    ice: { base:'#b9f5ff', side:'#4d9ec1', glow:'#b9f5ff', face:'#234d70', accent:'#ffffff', price:10, threeD:true },
-    robot: { base:'#bec8e8', side:'#687596', glow:'#aebeff', face:'#25304b', accent:'#56e7ff', price:12, threeD:true },
-    shadow: { base:'#a58cff', side:'#513b8c', glow:'#a58cff', face:'#17142d', accent:'#ff56cd', price:15, threeD:true }
+    flame: { base:'#ff704d', side:'#bd3c4c', glow:'#ff895e', face:'#43203d', accent:'#ffd36d', price:30 },
+    galaxy: { base:'#a979ff', side:'#6045ae', glow:'#d18bff', face:'#34205e', accent:'#65eaff', price:45 },
+    gold: { base:'#ffd85e', side:'#c18b2e', glow:'#ffe176', face:'#5c3a13', accent:'#ff8c44', price:60 },
+    ocean: { base:'#62dfff', side:'#287db5', glow:'#73ddff', face:'#183a69', accent:'#e6fdff', price:35 },
+    ruby: { base:'#ff5576', side:'#a91f55', glow:'#ff5576', face:'#4c1738', accent:'#ffd3df', price:75, threeD:true },
+    emerald: { base:'#42f0a0', side:'#16875e', glow:'#42f0a0', face:'#124d47', accent:'#d2ffe7', price:100, threeD:true },
+    ice: { base:'#b9f5ff', side:'#4d9ec1', glow:'#b9f5ff', face:'#234d70', accent:'#ffffff', price:125, threeD:true },
+    robot: { base:'#bec8e8', side:'#687596', glow:'#aebeff', face:'#25304b', accent:'#56e7ff', price:150, threeD:true },
+    shadow: { base:'#a58cff', side:'#513b8c', glow:'#a58cff', face:'#17142d', accent:'#ff56cd', price:180, threeD:true },
+    lava: { base:'#ff4b26', side:'#9f251c', glow:'#ff6a21', face:'#451c25', accent:'#ffe34f', price:220, threeD:true },
+    candy: { base:'#ff91d2', side:'#ba4f9b', glow:'#ffb2e3', face:'#582852', accent:'#fff0ad', price:260, threeD:true },
+    toxic: { base:'#b7ff35', side:'#548b20', glow:'#c8ff53', face:'#293b20', accent:'#f257d1', price:300, threeD:true },
+    crystal: { base:'#71d7ff', side:'#3970c8', glow:'#a6eaff', face:'#26366f', accent:'#fff4ff', price:350, threeD:true },
+    wood: { base:'#b97742', side:'#70402b', glow:'#e0a45b', face:'#402a29', accent:'#f4d38a', price:400, threeD:true },
+    steel: { base:'#a6b5cf', side:'#56667e', glow:'#cadcff', face:'#202b40', accent:'#67f5ff', price:450, threeD:true },
+    rainbow: { base:'#ff73cf', side:'#7149bb', glow:'#fff27b', face:'#30204d', accent:'#7dffe2', price:500, threeD:true },
+    ghost: { base:'#e9edff', side:'#8a9bc9', glow:'#ffffff', face:'#3b4a80', accent:'#a4fff3', price:600, threeD:true },
+    dragon: { base:'#57cf62', side:'#21663f', glow:'#85ff72', face:'#173f3d', accent:'#ffb73e', price:750, threeD:true },
+    comet: { base:'#ffb84d', side:'#cc563f', glow:'#fff09b', face:'#412554', accent:'#9df7ff', price:900, threeD:true }
   };
   let coins=0, unlockedSkins=['mint'];
   try { coins=Number(localStorage.getItem('piggsprett-coins'))||0; const saved=JSON.parse(localStorage.getItem('piggsprett-unlocked')||'["mint"]'); if(Array.isArray(saved)) unlockedSkins=Array.from(new Set(['mint',...saved.filter(n=>skins[n])])); } catch (_) {}
   const coinsEl=document.getElementById('coins');
-  const skinNames={mint:'Mint',flame:'Flammer',galaxy:'Galakse',gold:'Gull',ocean:'Hav',ruby:'Rubin',emerald:'Smaragd',ice:'Is',robot:'Robot',shadow:'Skygge'};
+  const skinNames={mint:'Mint',flame:'Flammer',galaxy:'Galakse',gold:'Gull',ocean:'Hav',ruby:'Rubin',emerald:'Smaragd',ice:'Is',robot:'Robot',shadow:'Skygge',lava:'Lava',candy:'Sukkertøy',toxic:'Gift',crystal:'Krystall',wood:'Tre',steel:'Stål',rainbow:'Regnbue',ghost:'Spøkelse',dragon:'Drage',comet:'Komet'};
   function refreshSkinButtons() {
     document.querySelectorAll('.skin-choice').forEach(button=>{
       const name=button.dataset.skin, skin=skins[name], unlocked=unlockedSkins.includes(name);
@@ -149,10 +169,17 @@
     // Farten øker raskere, og pausene mellom piggene blir kortere etter hvert.
     speed = Math.min(540, 285 + score * 1.8);
     scoreEl.textContent = Math.floor(score);
-    // En hemmelig bue med mynter dukker opp høyt over banen.
-    if(score>25 && Math.random()<dt*.16 && !spikes.some(s=>s.type==='coin')) {
-      const count=3+Math.floor(Math.random()*3), startX=W+30, arcY=floor-105;
-      for(let i=0;i<count;i++) spikes.push({type:'coin',x:startX+i*36,y:arcY-Math.sin(i/(count-1)*Math.PI)*55,w:22,h:22});
+    // Flere typer hemmelige myntruter dukker opp gjennom banen.
+    if(score>12 && Math.random()<dt*.34 && !spikes.some(s=>s.type==='coin')) {
+      const count=4+Math.floor(Math.random()*5), startX=W+30, baseY=floor-(75+Math.random()*40), route=Math.floor(Math.random()*4);
+      for(let i=0;i<count;i++) {
+        let y=baseY;
+        if(route===0)y-=Math.sin(i/(count-1)*Math.PI)*38;
+        else if(route===1)y-=((i%4)/3)*30;
+        else if(route===2)y-=(i%2)*27;
+        else y-=Math.max(0,3-Math.abs(i-(count-1)/2))*10;
+        spikes.push({type:'coin',x:startX+i*(route===3?48:36),y,w:22,h:22});
+      }
     }
     const previousBottom = player.y + player.size;
     player.vy += 1850*dt; player.y += player.vy*dt;
@@ -229,6 +256,7 @@
     // Pigger
     for(const s of spikes){
       if(s.type==='coin'){
+        if(!spikes.some(other=>other.type==='coin'&&other.x<s.x)){ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff1a8';ctx.shadowColor='#ffcc4a';ctx.shadowBlur=8;ctx.fillText('HEMMELIG RUTE!',s.x+56,s.y-12);ctx.restore();}
         const bob=Math.sin((score*8+s.x)*.04)*3;ctx.save();ctx.shadowColor='#ffe58c';ctx.shadowBlur=14;ctx.fillStyle='#ffdb59';ctx.beginPath();ctx.arc(s.x+11,s.y+11+bob,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff2b0';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#aa6b24';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('★',s.x+11,s.y+15+bob);ctx.restore();continue;
       }
       if(s.type==='collected')continue;
