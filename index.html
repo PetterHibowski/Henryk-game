@@ -216,6 +216,9 @@
           if(i%2===0)spikes.push({type:'coin',x:platformX+(platformW-22)/2,y:platformY-28,w:22,h:22});
         }
         const size=34;spikes.push({x:pitX+pitW+52,w:size,h:size+6,type:'spike'});
+      } else if(score>30 && Math.random()<.12) {
+        // Hemmelig pigg som spretter opp av bakken like foran figuren.
+        spikes.push({type:'popSpike',x:W+10,w:42,h:44,timer:0,triggered:false});
       } else if (level >= 5 && Math.random() < 0.32) {
         // Fra nivå 5 kommer det fly som må unngås.
         const h=30, y=floor-(95+Math.random()*115);
@@ -238,7 +241,10 @@
       }
       spawnIn=Math.max(.9, 1.45+Math.random()*.7-score*.0015);
     }
-    for (const s of spikes) s.x -= speed*dt;
+    for (const s of spikes) {
+      if(s.type==='popSpike'&&s.x<player.x+245){s.triggered=true;s.timer+=dt;}
+      s.x -= speed*dt;
+    }
     spikes = spikes.filter(s => s.x+s.w > -10);
     const px=player.x+5, py=player.y+5, ps=player.size-10;
     for (const s of spikes) {
@@ -251,7 +257,9 @@
       }
       if(s.type==='lava')continue;
       if(s.type==='collected') continue;
-      const obstacleY=(s.type==='block'||s.type==='plane') ? s.y : floor-s.h+8;
+      const popHeight=s.type==='popSpike'&&s.triggered?s.h*Math.min(1,Math.max(0,(s.timer-.34)/.16)):0;
+      if(s.type==='popSpike'&&popHeight<=0)continue;
+      const obstacleY=(s.type==='block'||s.type==='plane') ? s.y : s.type==='popSpike' ? floor-popHeight+8 : floor-s.h+8;
       const obstacleBottom=(s.type==='block'||s.type==='plane') ? s.y+s.h : floor;
       const overlapsX=px+ps > s.x+5 && px < s.x+s.w-5;
       if (s.type==='block' && s.spikeTop && overlapsX && py+ps > obstacleY-23 && py < obstacleY+5) { endGame(); return; }
@@ -314,6 +322,11 @@
         ctx.fillStyle='#30365e';ctx.fillRect(s.x,floor-2,8,H-floor+2);ctx.fillRect(s.x+s.w-8,floor-2,8,H-floor+2);
         const lava=ctx.createLinearGradient(0,lavaY,0,H);lava.addColorStop(0,'#ff632e');lava.addColorStop(.35,'#ca253f');lava.addColorStop(1,'#4c173e');ctx.fillStyle=lava;ctx.fillRect(s.x+8,lavaY,s.w-16,H-lavaY);
         ctx.save();ctx.shadowColor='#ff562e';ctx.shadowBlur=16;ctx.strokeStyle='#ffd85e';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=s.w-16;i+=8){const y=lavaY+Math.sin((i+score*9)*.045)*4;if(i===0)ctx.moveTo(s.x+8+i,y);else ctx.lineTo(s.x+8+i,y);}ctx.stroke();ctx.restore();continue;
+      }
+      if(s.type==='popSpike'){
+        if(!s.triggered)continue;
+        if(s.timer<.34){ctx.save();ctx.textAlign='center';ctx.font='bold 20px system-ui';ctx.fillStyle='#ffe36d';ctx.shadowColor='#ff754e';ctx.shadowBlur=12;ctx.fillText('!',s.x+s.w/2,floor-12);ctx.restore();continue;}
+        const h=s.h*Math.min(1,Math.max(0,(s.timer-.34)/.16));ctx.save();ctx.shadowColor='#ff6387';ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(s.x,floor);ctx.lineTo(s.x+s.w/2,floor-h);ctx.lineTo(s.x+s.w,floor);ctx.closePath();ctx.fillStyle='#ff6387';ctx.fill();ctx.strokeStyle='#ffe0e8';ctx.lineWidth=2;ctx.stroke();ctx.restore();continue;
       }
       if(s.type==='plane'){
         // Lite tegnet fly
