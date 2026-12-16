@@ -22,20 +22,33 @@
     .card p { margin:8px 0 16px; color:#d3d4ff; line-height:1.5; }
     button { border:0; border-radius:13px; padding:12px 24px; color:#17133d; background:#a8ffdf; font:inherit; font-weight:900; cursor:pointer; box-shadow:0 4px 0 #51ba9e; }
     button:hover { filter:brightness(1.08); transform:translateY(-1px); }
+    .skin-picker { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+    .skin-label { margin-right:4px; color:#d3d4ff; font-weight:800; }
+    .skin-choice { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid #7775ff88; border-radius:12px; color:#fff; background:#15183caa; font-size:14px; box-shadow:none; }
+    .skin-choice[aria-pressed="true"] { outline:2px solid #a8ffdf; outline-offset:2px; }
+    .skin-swatch { width:19px; height:19px; border:2px solid #ffffffaa; border-radius:5px; background:var(--swatch); box-shadow:0 0 10px var(--swatch); }
     .help { text-align:center; color:#b8baff; margin:13px 0 0; font-size:14px; }
     kbd { border:1px solid #7779bd; border-bottom-width:3px; border-radius:6px; padding:2px 7px; color:#fff; background:#22264f; }
   </style>
 </head>
 <body>
   <main class="game">
-    <header><h1>âš¡ PIGGSPRETT âš¡</h1><div><span class="score">NIVÃ… <b id="level">1</b></span> <span class="score">POENG <b id="score">0</b></span></div></header>
+    <header><h1>⚡ PIGGSPRETT ⚡</h1><div><span class="score">NIVÅ <b id="level">1</b></span> <span class="score">POENG <b id="score">0</b></span></div></header>
+    <div class="skin-picker" role="group" aria-label="Velg utseende på hoppefirkanten">
+      <span class="skin-label">SKIN:</span>
+      <button class="skin-choice" type="button" data-skin="mint" aria-pressed="true"><span class="skin-swatch" style="--swatch:#a7ffe1"></span>Mint</button>
+      <button class="skin-choice" type="button" data-skin="flame" aria-pressed="false"><span class="skin-swatch" style="--swatch:#ff704d"></span>Flammer</button>
+      <button class="skin-choice" type="button" data-skin="galaxy" aria-pressed="false"><span class="skin-swatch" style="--swatch:#a979ff"></span>Galakse</button>
+      <button class="skin-choice" type="button" data-skin="gold" aria-pressed="false"><span class="skin-swatch" style="--swatch:#ffd85e"></span>Gull</button>
+      <button class="skin-choice" type="button" data-skin="ocean" aria-pressed="false"><span class="skin-swatch" style="--swatch:#62dfff"></span>Hav</button>
+    </div>
     <div class="screen">
       <canvas id="scene" width="900" height="420" aria-label="Spill: hopp over piggene"></canvas>
       <div class="cover" id="cover">
-        <div class="card"><h2 id="title">Klar for Ã¥ hoppe?</h2><p id="message">Trykk pÃ¥ knappen, sÃ¥ lÃ¸per figuren av seg selv. Hopp over piggene!</p><button id="start">START SPILLET</button></div>
+        <div class="card"><h2 id="title">Klar for å hoppe?</h2><p id="message">Trykk på knappen, så løper figuren av seg selv. Hopp over piggene!</p><button id="start">START SPILLET</button></div>
       </div>
     </div>
-    <p class="help">Hopp med <kbd>MELLOMROM</kbd>, <kbd>â†‘</kbd> eller trykk pÃ¥ skjermen</p>
+    <p class="help">Hopp med <kbd>MELLOMROM</kbd>, <kbd>↑</kbd> eller trykk på skjermen</p>
   </main>
 <script>
 (() => {
@@ -43,7 +56,24 @@
   const scoreEl = document.getElementById('score'), levelEl=document.getElementById('level'), cover = document.getElementById('cover');
   const title = document.getElementById('title'), message = document.getElementById('message'), startButton = document.getElementById('start');
   const W = canvas.width, H = canvas.height, floor = 345;
-  let player, spikes, particles, score, speed, running = false, last = 0, spawnIn = 0, best = 0, level=1, bestLevel=1;
+  const skins = {
+    mint: { base:'#a7ffe1', glow:'#7dffdf', face:'#30356d', accent:'#6c59d9' },
+    flame: { base:'#ff704d', glow:'#ff895e', face:'#43203d', accent:'#ffd36d' },
+    galaxy: { base:'#a979ff', glow:'#d18bff', face:'#34205e', accent:'#65eaff' },
+    gold: { base:'#ffd85e', glow:'#ffe176', face:'#5c3a13', accent:'#ff8c44' },
+    ocean: { base:'#62dfff', glow:'#73ddff', face:'#183a69', accent:'#e6fdff' }
+  };
+  let selectedSkin='mint';
+  try { const savedSkin=localStorage.getItem('piggsprett-skin'); if(skins[savedSkin]) selectedSkin=savedSkin; } catch (_) {}
+  function chooseSkin(name) {
+    if(!skins[name]) return;
+    selectedSkin=name;
+    document.querySelectorAll('.skin-choice').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.skin===name)));
+    try { localStorage.setItem('piggsprett-skin',name); } catch (_) {}
+    if(player) draw();
+  }
+  document.querySelectorAll('.skin-choice').forEach(button => button.addEventListener('click', () => chooseSkin(button.dataset.skin)));
+  let player, spikes=[], particles=[], score=0, speed, running = false, last = 0, spawnIn = 0, best = 0, level=1, bestLevel=1;
   try { best = Number(localStorage.getItem('piggsprett-best')) || 0; bestLevel=Number(localStorage.getItem('piggsprett-level'))||1; } catch (_) {}
   function scoreForLevel(n) { return n<=1 ? 0 : n===2 ? 1000 : 10000+(n-3)*10000; }
   function levelForScore(points) {
@@ -67,7 +97,7 @@
     const finalScore = Math.floor(score);
     if (finalScore > best) { best = finalScore; try { localStorage.setItem('piggsprett-best', String(best)); } catch (_) {} }
     title.textContent = 'Oi! En pigg!';
-    message.textContent = `Du fikk ${finalScore} poeng. Rekorden din er ${best}. PrÃ¸v igjen!`;
+    message.textContent = `Du fikk ${finalScore} poeng. Rekorden din er ${best}. Prøv igjen!`;
     startButton.textContent = 'SPILL IGJEN'; cover.hidden = false;
   }
   function puff(x, y, color, amount) {
@@ -83,7 +113,7 @@
     level=levelForScore(score);
     if(level>bestLevel){bestLevel=level;try{localStorage.setItem('piggsprett-level',String(bestLevel));}catch(_){}}
     levelEl.textContent=level;
-    // Farten Ã¸ker raskere, og pausene mellom piggene blir kortere etter hvert.
+    // Farten øker raskere, og pausene mellom piggene blir kortere etter hvert.
     speed = Math.min(540, 285 + score * 1.8);
     scoreEl.textContent = Math.floor(score);
     const previousBottom = player.y + player.size;
@@ -93,11 +123,11 @@
     spawnIn -= dt;
     if (spawnIn <= 0) {
       if (level >= 5 && Math.random() < 0.32) {
-        // Fra nivÃ¥ 5 kommer det fly som mÃ¥ unngÃ¥s.
+        // Fra nivå 5 kommer det fly som må unngås.
         const h=30, y=floor-(95+Math.random()*115);
         spikes.push({x:W+10,w:74,h,type:'plane',y});
       } else if (score > 90 && Math.random() < 0.24) {
-        // Rekker med opptil 100 firkanter; noen har en pigg oppÃ¥ seg.
+        // Rekker med opptil 100 firkanter; noen har en pigg oppå seg.
         const maxCount=Math.min(100, 2+Math.floor((score-90)/18));
         const count=1+Math.floor(Math.random()*maxCount);
         const size=21;
@@ -136,7 +166,7 @@
     const palettes=[['#24295b','#10142e'],['#244b67','#10283d'],['#563663','#251638'],['#60402e','#2b1e35']];
     const palette=palettes[(level-1)%palettes.length];
     const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,palette[0]); sky.addColorStop(1,palette[1]); ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
-    // GlÃ¸dende ruter i bakgrunnen
+    // Glødende ruter i bakgrunnen
     ctx.strokeStyle='#777cff18'; ctx.lineWidth=1;
     for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
     for(let y=18;y<floor;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
@@ -165,13 +195,20 @@
     }
     // Hoppende firkant
     ctx.save();ctx.translate(player.x+player.size/2,player.y+player.size/2);ctx.rotate(player.rotation);
-    ctx.shadowColor='#7dffdf';ctx.shadowBlur=18;ctx.fillStyle='#a7ffe1';ctx.fillRect(-player.size/2,-player.size/2,player.size,player.size);
-    ctx.shadowBlur=0;ctx.fillStyle='#30356d';ctx.fillRect(-10,-7,5,7);ctx.fillRect(5,-7,5,7);ctx.fillStyle='#6c59d9';ctx.fillRect(-8,7,16,4);ctx.restore();
+    const skin=skins[selectedSkin];
+    ctx.shadowColor=skin.glow;ctx.shadowBlur=18;ctx.fillStyle=skin.base;ctx.fillRect(-player.size/2,-player.size/2,player.size,player.size);
+    ctx.shadowBlur=0;ctx.fillStyle=skin.face;ctx.fillRect(-10,-7,5,7);ctx.fillRect(5,-7,5,7);ctx.fillStyle=skin.accent;ctx.fillRect(-8,7,16,4);
+    if(selectedSkin==='flame') { ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(6,-25);ctx.lineTo(4,-18);ctx.lineTo(10,-21);ctx.lineTo(6,-13);ctx.lineTo(-5,-13);ctx.closePath();ctx.fillStyle='#ffd36d';ctx.fill(); }
+    if(selectedSkin==='galaxy') { ctx.fillStyle='#fff1a8';ctx.fillRect(-13,-13,3,3);ctx.fillRect(10,9,3,3);ctx.fillRect(10,-14,2,2); }
+    if(selectedSkin==='gold') { ctx.beginPath();ctx.moveTo(-11,-18);ctx.lineTo(-8,-24);ctx.lineTo(-2,-18);ctx.lineTo(2,-24);ctx.lineTo(8,-18);ctx.closePath();ctx.fillStyle='#fff1a8';ctx.fill(); }
+    if(selectedSkin==='ocean') { ctx.strokeStyle='#e6fdff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,14);ctx.quadraticCurveTo(-8,9,-3,14);ctx.quadraticCurveTo(2,19,7,14);ctx.quadraticCurveTo(11,10,14,13);ctx.stroke(); }
+    ctx.restore();
     for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);}ctx.globalAlpha=1;
   }
   startButton.addEventListener('click', reset);
   window.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault(); if(!running) reset(); else jump();} });
   canvas.addEventListener('pointerdown', () => running ? jump() : reset());
+  player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0}; score=0;
   draw();
 })();
 </script>
