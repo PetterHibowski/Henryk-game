@@ -204,11 +204,11 @@
     spawnIn -= dt;
     if (spawnIn <= 0) {
       if(score>60 && Math.random()<.16) {
-        // Hemmelig rute: hopp ned på en liten plattform med mynter; lavaen ligger under.
-        const pitX=W+10,pitW=158,platformY=floor-54,platformX=pitX+18,platformW=116;
+        // Hemmelig underjordisk tunnel med mynter på en plattform over lava.
+        const pitX=W+10,pitW=158,platformY=floor+38,platformX=pitX+18,platformW=116;
         spikes.push({type:'lava',x:pitX,w:pitW,h:H-floor});
-        spikes.push({type:'block',x:platformX,y:platformY,w:platformW,h:18,secretPlatform:true});
-        for(let i=0;i<4;i++)spikes.push({type:'coin',x:platformX+8+i*27,y:platformY-25,w:22,h:22});
+        spikes.push({type:'block',x:platformX,y:platformY,w:platformW,h:14,secretPlatform:true});
+        for(let i=0;i<4;i++)spikes.push({type:'coin',x:platformX+8+i*27,y:platformY-28,w:22,h:22});
         const size=34;spikes.push({x:pitX+pitW+52,w:size,h:size+6,type:'spike'});
       } else if (level >= 5 && Math.random() < 0.32) {
         // Fra nivå 5 kommer det fly som må unngås.
@@ -297,8 +297,10 @@
       }
       if(s.type==='collected')continue;
       if(s.type==='lava'){
-        const lava=ctx.createLinearGradient(0,floor,0,H);lava.addColorStop(0,'#ff632e');lava.addColorStop(.35,'#ca253f');lava.addColorStop(1,'#4c173e');ctx.fillStyle=lava;ctx.fillRect(s.x,floor-1,s.w,H-floor+1);
-        ctx.save();ctx.shadowColor='#ff562e';ctx.shadowBlur=16;ctx.strokeStyle='#ffd85e';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=s.w;i+=8){const y=floor+Math.sin((i+score*9)*.045)*4;if(i===0)ctx.moveTo(s.x+i,y);else ctx.lineTo(s.x+i,y);}ctx.stroke();ctx.restore();continue;
+        const lavaY=floor+62;ctx.fillStyle='#080b20';ctx.fillRect(s.x,floor-2,s.w,H-floor+2);
+        ctx.fillStyle='#30365e';ctx.fillRect(s.x,floor-2,8,H-floor+2);ctx.fillRect(s.x+s.w-8,floor-2,8,H-floor+2);
+        const lava=ctx.createLinearGradient(0,lavaY,0,H);lava.addColorStop(0,'#ff632e');lava.addColorStop(.35,'#ca253f');lava.addColorStop(1,'#4c173e');ctx.fillStyle=lava;ctx.fillRect(s.x+8,lavaY,s.w-16,H-lavaY);
+        ctx.save();ctx.shadowColor='#ff562e';ctx.shadowBlur=16;ctx.strokeStyle='#ffd85e';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=s.w-16;i+=8){const y=lavaY+Math.sin((i+score*9)*.045)*4;if(i===0)ctx.moveTo(s.x+8+i,y);else ctx.lineTo(s.x+8+i,y);}ctx.stroke();ctx.restore();continue;
       }
       if(s.type==='plane'){
         // Lite tegnet fly
