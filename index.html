@@ -161,6 +161,19 @@
     const dt = Math.min((now-last)/1000, .035); last=now;
     update(dt); draw(); requestAnimationFrame(loop);
   }
+  function drawDepthCube(cx,cy,size,phase,color) {
+    const c=Math.cos(phase),s=Math.sin(phase),a=Math.cos(phase*.72),b=Math.sin(phase*.72);
+    const points=[];
+    for(let i=0;i<8;i++){
+      const x=(i&1)?1:-1,y=(i&2)?1:-1,z=(i&4)?1:-1;
+      const rx=x*c-z*s, rz=x*s+z*c, ry=y*a-rz*b, rz2=y*b+rz*a;
+      const perspective=3.2/(4.8+rz2);
+      points.push([cx+rx*size*perspective,cy+ry*size*perspective]);
+    }
+    ctx.save();ctx.globalAlpha=.45;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.shadowColor=color;ctx.shadowBlur=12;
+    for(let i=0;i<8;i++)for(let bit of [1,2,4])if(!(i&bit)){ctx.beginPath();ctx.moveTo(points[i][0],points[i][1]);ctx.lineTo(points[i|bit][0],points[i|bit][1]);ctx.stroke();}
+    ctx.restore();
+  }
   function update(dt) {
     score += dt * 10;
     level=levelForScore(score);
@@ -245,6 +258,13 @@
     for(let y=18;y<floor;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
     // Stjerner
     for(let i=0;i<24;i++){const x=(i*137+score*13)%W, y=25+(i*61)%235;ctx.fillStyle='#d4d5ff88';ctx.fillRect(W-x,y,2,2);}
+    // Bevegelig perspektiv gir bakgrunnen en dyp, nesten 4D-aktig følelse.
+    const horizon=145, flow=(score*2)%34;ctx.save();ctx.strokeStyle='#9ca4ff20';ctx.lineWidth=1;
+    for(let x=-360;x<=W+360;x+=90){ctx.beginPath();ctx.moveTo(W/2+(x-W/2)*.04,horizon);ctx.lineTo(x,floor);ctx.stroke();}
+    for(let i=0;i<7;i++){const t=(i*34+flow)%238,y=horizon+Math.pow(t/238,1.8)*(floor-horizon);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}ctx.restore();
+    drawDepthCube(135+(score*3)%760,85,27,score*.025,'#85eaff');
+    drawDepthCube(740-(score*2)%660,165,19,-score*.031,'#d29aff');
+    drawDepthCube(430+(score*1.5)%430,52,13,score*.045,'#ffe58c');
     // 3D-gulv med lys overside, skrå kant og mørk front.
     const front=ctx.createLinearGradient(0,floor+9,0,H);front.addColorStop(0,'#34366f');front.addColorStop(1,'#171936');ctx.fillStyle=front;ctx.fillRect(0,floor+9,W,H-floor-9);
     ctx.fillStyle='#6972c4';ctx.beginPath();ctx.moveTo(0,floor);ctx.lineTo(W,floor);ctx.lineTo(W,floor+9);ctx.lineTo(0,floor+9);ctx.closePath();ctx.fill();
