@@ -23,6 +23,7 @@
     button { border:0; border-radius:13px; padding:12px 24px; color:#17133d; background:#a8ffdf; font:inherit; font-weight:900; cursor:pointer; box-shadow:0 4px 0 #51ba9e; }
     button:hover { filter:brightness(1.08); transform:translateY(-1px); }
     .skin-picker { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+    .trail-picker { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
     .skin-label { margin-right:4px; color:#d3d4ff; font-weight:800; }
     .skin-choice { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid #7775ff88; border-radius:12px; color:#fff; background:#15183caa; font-size:14px; box-shadow:none; }
     .skin-choice[aria-pressed="true"] { outline:2px solid #a8ffdf; outline-offset:2px; }
@@ -57,8 +58,8 @@
       <button class="skin-choice" type="button" data-skin="ghost" aria-pressed="false"></button>
       <button class="skin-choice" type="button" data-skin="dragon" aria-pressed="false"></button>
       <button class="skin-choice" type="button" data-skin="comet" aria-pressed="false"></button>
-      <button class="skin-choice" type="button" id="trailButton" aria-pressed="false">✨ Stjernespor · 100 🪙</button>
     </div>
+    <div class="trail-picker" id="trailPicker" role="group" aria-label="Velg trails"></div>
     <div class="wallet">🪙 Mynter: <span id="coins">0</span> · Finn hemmelige myntruter!</div>
     <div class="screen">
       <canvas id="scene" width="900" height="420" aria-label="Spill: hopp over piggene"></canvas>
@@ -99,10 +100,24 @@
   let coins=0, unlockedSkins=['mint'];
   try { coins=Number(localStorage.getItem('piggsprett-coins'))||0; const saved=JSON.parse(localStorage.getItem('piggsprett-unlocked')||'["mint"]'); if(Array.isArray(saved)) unlockedSkins=Array.from(new Set(['mint',...saved.filter(n=>skins[n])])); } catch (_) {}
   const coinsEl=document.getElementById('coins');
-  const trailButton=document.getElementById('trailButton'),trailPrice=100;
-  let trailUnlocked=false,trailOn=false,trailTimer=0;
-  try { trailUnlocked=localStorage.getItem('piggsprett-trail')==='owned';trailOn=trailUnlocked&&localStorage.getItem('piggsprett-trail-on')!=='false'; } catch (_) {}
-  function refreshTrailButton(){trailButton.textContent=trailUnlocked?`✨ Stjernespor: ${trailOn?'PÅ':'AV'}`:`✨ Stjernespor · ${trailPrice} 🪙`;trailButton.setAttribute('aria-pressed',String(trailOn));trailButton.style.opacity=trailUnlocked?'1':'.72';}
+  const trailPicker=document.getElementById('trailPicker');
+  const trails=[
+    {id:'stars',name:'Stjerner',cost:40,color:'#ffe58c',glyph:'✦'}, {id:'flame',name:'Flammer',cost:70,color:'#ff704d',glyph:'🔥'},
+    {id:'bubbles',name:'Bobler',cost:90,color:'#62dfff',glyph:'○'}, {id:'rainbow',name:'Regnbue',cost:120,color:'#ff73cf',glyph:'◆'},
+    {id:'leaves',name:'Blader',cost:150,color:'#64e88b',glyph:'❧'}, {id:'ice',name:'Is',cost:180,color:'#b9f5ff',glyph:'❄'},
+    {id:'hearts',name:'Hjerter',cost:220,color:'#ff6c9b',glyph:'♥'}, {id:'lightning',name:'Lyn',cost:260,color:'#fff06a',glyph:'ϟ'},
+    {id:'galaxy',name:'Galakse',cost:310,color:'#b981ff',glyph:'✧'}, {id:'ghost',name:'Spøkelser',cost:360,color:'#e9edff',glyph:'☾'},
+    {id:'coins',name:'Mynter',cost:420,color:'#ffcf43',glyph:'●'}, {id:'flowers',name:'Blomster',cost:480,color:'#ff9fe1',glyph:'✿'},
+    {id:'diamonds',name:'Diamanter',cost:550,color:'#8af2ff',glyph:'♦'}, {id:'neon',name:'Neon',cost:650,color:'#52ffde',glyph:'✦'},
+    {id:'dragon',name:'Drage',cost:800,color:'#84ff72',glyph:'♢'}
+  ];
+  let ownedTrails=[],selectedTrail='',trailTimer=0;
+  try {const saved=JSON.parse(localStorage.getItem('piggsprett-trails-owned')||'[]');if(Array.isArray(saved))ownedTrails=saved.filter(id=>trails.some(t=>t.id===id));if(localStorage.getItem('piggsprett-trail')==='owned'&&!ownedTrails.includes('stars'))ownedTrails.push('stars');const active=localStorage.getItem('piggsprett-trail-selected')||(localStorage.getItem('piggsprett-trail-on')==='true'?'stars':'');if(ownedTrails.includes(active))selectedTrail=active;} catch (_) {}
+  function refreshTrailButtons(){
+    trailPicker.innerHTML='';
+    for(const trail of trails){const owned=ownedTrails.includes(trail.id),active=selectedTrail===trail.id,button=document.createElement('button');button.type='button';button.className='skin-choice';button.setAttribute('aria-pressed',String(active));button.title=owned?`Velg ${trail.name}`:`Lås opp for ${trail.cost} mynter`;button.style.opacity=owned?'1':'.68';button.innerHTML=`<span class="skin-swatch" style="--swatch:${trail.color}"></span>${trail.name}${owned?(active?' ✓':''):` · ${trail.cost} 🪙`}`;button.addEventListener('click',()=>chooseTrail(trail.id));trailPicker.appendChild(button);}
+    coinsEl.textContent=coins;
+  }
   const skinNames={mint:'Mint',flame:'Flammer',galaxy:'Galakse',gold:'Gull',ocean:'Hav',ruby:'Rubin',emerald:'Smaragd',ice:'Is',robot:'Robot',shadow:'Skygge',lava:'Lava',candy:'Sukkertøy',toxic:'Gift',crystal:'Krystall',wood:'Tre',steel:'Stål',rainbow:'Regnbue',ghost:'Spøkelse',dragon:'Drage',comet:'Komet'};
   function refreshSkinButtons() {
     document.querySelectorAll('.skin-choice[data-skin]').forEach(button=>{
@@ -131,14 +146,15 @@
     if(player) draw();
   }
   document.querySelectorAll('.skin-choice[data-skin]').forEach(button => button.addEventListener('click', () => chooseSkin(button.dataset.skin)));
-  trailButton.addEventListener('click',()=>{
-    if(!trailUnlocked){
-      if(coins<trailPrice){title.textContent='Stjernespor er låst';message.textContent=`Finn mynter på hemmelige ruter! Stjernespor koster ${trailPrice} mynter.`;startButton.textContent='FORTSETT';cover.hidden=false;running=false;return;}
-      coins-=trailPrice;trailUnlocked=true;trailOn=true;
-      try{localStorage.setItem('piggsprett-coins',String(coins));localStorage.setItem('piggsprett-trail','owned');localStorage.setItem('piggsprett-trail-on','true');}catch(_){}
-    }else{trailOn=!trailOn;try{localStorage.setItem('piggsprett-trail-on',String(trailOn));}catch(_){}}
-    refreshSkinButtons();refreshTrailButton();
-  });
+  function chooseTrail(id){
+    const trail=trails.find(t=>t.id===id);if(!trail)return;
+    if(!ownedTrails.includes(id)){
+      if(coins<trail.cost){title.textContent='Trail er låst';message.textContent=`Finn mynter på hemmelige ruter! ${trail.name} koster ${trail.cost} mynter.`;startButton.textContent='FORTSETT';cover.hidden=false;running=false;return;}
+      coins-=trail.cost;ownedTrails.push(id);selectedTrail=id;
+    }else selectedTrail=selectedTrail===id?'':id;
+    try{localStorage.setItem('piggsprett-coins',String(coins));localStorage.setItem('piggsprett-trails-owned',JSON.stringify(ownedTrails));localStorage.setItem('piggsprett-trail-selected',selectedTrail);}catch(_){}
+    refreshTrailButtons();if(player)draw();
+  }
   let player, spikes=[], particles=[], score=0, speed, running = false, last = 0, spawnIn = 0, best = 0, level=1, bestLevel=1;
   try { best = Number(localStorage.getItem('piggsprett-best')) || 0; bestLevel=Number(localStorage.getItem('piggsprett-level'))||1; } catch (_) {}
   function scoreForLevel(n) { return n<=1 ? 0 : n===2 ? 1000 : 10000+(n-3)*10000; }
@@ -189,7 +205,7 @@
   }
   function update(dt) {
     score += dt * 10;
-    if(trailUnlocked&&trailOn){trailTimer+=dt;if(trailTimer>=.035){trailTimer=0;const size=2+Math.random()*3;particles.push({x:player.x-5,y:player.y+player.size/2+(Math.random()-.5)*20,vx:-45-Math.random()*65,vy:(Math.random()-.5)*50,life:.38,max:.38,color:'#ffe58c',size});}}
+    if(selectedTrail){trailTimer+=dt;if(trailTimer>=.035){trailTimer=0;const trail=trails.find(t=>t.id===selectedTrail),size=4+Math.random()*2;particles.push({x:player.x-5,y:player.y+player.size/2+(Math.random()-.5)*20,vx:-45-Math.random()*65,vy:(Math.random()-.5)*50,life:.38,max:.38,color:trail.color,size,glyph:trail.glyph});}}
     level=levelForScore(score);
     if(level>bestLevel){bestLevel=level;try{localStorage.setItem('piggsprett-level',String(bestLevel));}catch(_){}}
     levelEl.textContent=level;
@@ -422,7 +438,7 @@
     if(selectedSkin==='gold') { ctx.beginPath();ctx.moveTo(-11,-18);ctx.lineTo(-8,-24);ctx.lineTo(-2,-18);ctx.lineTo(2,-24);ctx.lineTo(8,-18);ctx.closePath();ctx.fillStyle='#fff1a8';ctx.fill(); }
     if(selectedSkin==='ocean') { ctx.strokeStyle='#e6fdff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,14);ctx.quadraticCurveTo(-8,9,-3,14);ctx.quadraticCurveTo(2,19,7,14);ctx.quadraticCurveTo(11,10,14,13);ctx.stroke(); }
     ctx.restore();
-    for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);}ctx.globalAlpha=1;
+    for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;if(p.glyph){ctx.font=`bold ${Math.max(10,p.size*3)}px system-ui`;ctx.fillText(p.glyph,p.x,p.y);}else ctx.fillRect(p.x,p.y,p.size,p.size);}ctx.globalAlpha=1;
     ctx.restore();
   }
   startButton.addEventListener('click', reset);
@@ -430,7 +446,7 @@
   canvas.addEventListener('pointerdown', () => running ? jump() : reset());
   player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0,cameraClimb:false}; score=0;
   refreshSkinButtons();
-  refreshTrailButton();
+  refreshTrailButtons();
   draw();
 })();
 </script>
