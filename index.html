@@ -24,6 +24,8 @@
     button:hover { filter:brightness(1.08); transform:translateY(-1px); }
     .skin-picker { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
     .trail-picker { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+    .shop { padding:10px 12px 2px; margin:0 0 10px; border:1px solid #7775ff55; border-radius:16px; background:#11153299; }
+    .shop h2 { margin:0 0 9px; text-align:center; color:#d8d8ff; font-size:16px; letter-spacing:.07em; }
     .skin-label { margin-right:4px; color:#d3d4ff; font-weight:800; }
     .skin-choice { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid #7775ff88; border-radius:12px; color:#fff; background:#15183caa; font-size:14px; box-shadow:none; }
     .skin-choice[aria-pressed="true"] { outline:2px solid #a8ffdf; outline-offset:2px; }
@@ -36,6 +38,7 @@
 <body>
   <main class="game">
     <header><h1>⚡ PIGGSPRETT ⚡</h1><div><span class="score">NIVÅ <b id="level">1</b></span> <span class="score">POENG <b id="score">0</b></span></div></header>
+    <section class="shop" aria-labelledby="skins-title"><h2 id="skins-title">SKIN-BUTIKK</h2>
     <div class="skin-picker" role="group" aria-label="Velg utseende på hoppefirkanten">
       <span class="skin-label">SKIN:</span>
       <button class="skin-choice" type="button" data-skin="mint" aria-pressed="true"><span class="skin-swatch" style="--swatch:#a7ffe1"></span>Mint</button>
@@ -59,7 +62,10 @@
       <button class="skin-choice" type="button" data-skin="dragon" aria-pressed="false"></button>
       <button class="skin-choice" type="button" data-skin="comet" aria-pressed="false"></button>
     </div>
-    <div class="trail-picker" id="trailPicker" role="group" aria-label="Velg trails"></div>
+    </section>
+    <section class="shop" aria-labelledby="trails-title"><h2 id="trails-title">TRAIL-BUTIKK</h2>
+      <div class="trail-picker" id="trailPicker" role="group" aria-label="Velg trails"></div>
+    </section>
     <div class="wallet">🪙 Mynter: <span id="coins">0</span> · Finn hemmelige myntruter!</div>
     <div class="screen">
       <canvas id="scene" width="900" height="420" aria-label="Spill: hopp over piggene"></canvas>
