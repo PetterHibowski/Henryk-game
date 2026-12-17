@@ -440,7 +440,7 @@
       ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
       for(let i=1;i<trailPoints.length;i++){
         const a=trailPoints[i-1],b=trailPoints[i],fade=Math.min(a.life/a.max,b.life/b.max);if(fade<=0)continue;
-        ctx.globalAlpha=fade*.72;ctx.lineWidth=player.size*(.2+1.0*(1-b.life/b.max));ctx.shadowBlur=0;
+        ctx.globalAlpha=fade*.72;ctx.lineWidth=player.size*(.2+.8*(b.life/b.max));ctx.shadowBlur=0;
         if(b.kind==='rainbow')ctx.strokeStyle=`hsl(${Math.round((1-b.life/b.max)*300)},100%,65%)`;
         else{ctx.strokeStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=7;}
         ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
