@@ -57,6 +57,7 @@
       <button class="skin-choice" type="button" data-skin="ghost" aria-pressed="false"></button>
       <button class="skin-choice" type="button" data-skin="dragon" aria-pressed="false"></button>
       <button class="skin-choice" type="button" data-skin="comet" aria-pressed="false"></button>
+      <button class="skin-choice" type="button" id="trailButton" aria-pressed="false">✨ Stjernespor · 100 🪙</button>
     </div>
     <div class="wallet">🪙 Mynter: <span id="coins">0</span> · Finn hemmelige myntruter!</div>
     <div class="screen">
@@ -98,9 +99,13 @@
   let coins=0, unlockedSkins=['mint'];
   try { coins=Number(localStorage.getItem('piggsprett-coins'))||0; const saved=JSON.parse(localStorage.getItem('piggsprett-unlocked')||'["mint"]'); if(Array.isArray(saved)) unlockedSkins=Array.from(new Set(['mint',...saved.filter(n=>skins[n])])); } catch (_) {}
   const coinsEl=document.getElementById('coins');
+  const trailButton=document.getElementById('trailButton'),trailPrice=100;
+  let trailUnlocked=false,trailOn=false,trailTimer=0;
+  try { trailUnlocked=localStorage.getItem('piggsprett-trail')==='owned';trailOn=trailUnlocked&&localStorage.getItem('piggsprett-trail-on')!=='false'; } catch (_) {}
+  function refreshTrailButton(){trailButton.textContent=trailUnlocked?`✨ Stjernespor: ${trailOn?'PÅ':'AV'}`:`✨ Stjernespor · ${trailPrice} 🪙`;trailButton.setAttribute('aria-pressed',String(trailOn));trailButton.style.opacity=trailUnlocked?'1':'.72';}
   const skinNames={mint:'Mint',flame:'Flammer',galaxy:'Galakse',gold:'Gull',ocean:'Hav',ruby:'Rubin',emerald:'Smaragd',ice:'Is',robot:'Robot',shadow:'Skygge',lava:'Lava',candy:'Sukkertøy',toxic:'Gift',crystal:'Krystall',wood:'Tre',steel:'Stål',rainbow:'Regnbue',ghost:'Spøkelse',dragon:'Drage',comet:'Komet'};
   function refreshSkinButtons() {
-    document.querySelectorAll('.skin-choice').forEach(button=>{
+    document.querySelectorAll('.skin-choice[data-skin]').forEach(button=>{
       const name=button.dataset.skin, skin=skins[name], unlocked=unlockedSkins.includes(name);
       button.setAttribute('aria-pressed',String(selectedSkin===name));
       button.title=unlocked ? `Velg ${skinNames[name]}` : `Lås opp for ${skin.price} mynter`;
@@ -125,7 +130,15 @@
     try { localStorage.setItem('piggsprett-skin',name); } catch (_) {}
     if(player) draw();
   }
-  document.querySelectorAll('.skin-choice').forEach(button => button.addEventListener('click', () => chooseSkin(button.dataset.skin)));
+  document.querySelectorAll('.skin-choice[data-skin]').forEach(button => button.addEventListener('click', () => chooseSkin(button.dataset.skin)));
+  trailButton.addEventListener('click',()=>{
+    if(!trailUnlocked){
+      if(coins<trailPrice){title.textContent='Stjernespor er låst';message.textContent=`Finn mynter på hemmelige ruter! Stjernespor koster ${trailPrice} mynter.`;startButton.textContent='FORTSETT';cover.hidden=false;running=false;return;}
+      coins-=trailPrice;trailUnlocked=true;trailOn=true;
+      try{localStorage.setItem('piggsprett-coins',String(coins));localStorage.setItem('piggsprett-trail','owned');localStorage.setItem('piggsprett-trail-on','true');}catch(_){}
+    }else{trailOn=!trailOn;try{localStorage.setItem('piggsprett-trail-on',String(trailOn));}catch(_){}}
+    refreshSkinButtons();refreshTrailButton();
+  });
   let player, spikes=[], particles=[], score=0, speed, running = false, last = 0, spawnIn = 0, best = 0, level=1, bestLevel=1;
   try { best = Number(localStorage.getItem('piggsprett-best')) || 0; bestLevel=Number(localStorage.getItem('piggsprett-level'))||1; } catch (_) {}
   function scoreForLevel(n) { return n<=1 ? 0 : n===2 ? 1000 : 10000+(n-3)*10000; }
@@ -176,6 +189,7 @@
   }
   function update(dt) {
     score += dt * 10;
+    if(trailUnlocked&&trailOn){trailTimer+=dt;if(trailTimer>=.035){trailTimer=0;const size=2+Math.random()*3;particles.push({x:player.x-5,y:player.y+player.size/2+(Math.random()-.5)*20,vx:-45-Math.random()*65,vy:(Math.random()-.5)*50,life:.38,max:.38,color:'#ffe58c',size});}}
     level=levelForScore(score);
     if(level>bestLevel){bestLevel=level;try{localStorage.setItem('piggsprett-level',String(bestLevel));}catch(_){}}
     levelEl.textContent=level;
@@ -416,6 +430,7 @@
   canvas.addEventListener('pointerdown', () => running ? jump() : reset());
   player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0,cameraClimb:false}; score=0;
   refreshSkinButtons();
+  refreshTrailButton();
   draw();
 })();
 </script>
