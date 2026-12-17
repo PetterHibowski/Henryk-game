@@ -136,7 +136,7 @@
     return 4+Math.floor((points-20000)/10000);
   }
   function reset() {
-    player = { x: 125, y: floor - 38, size: 38, vy: 0, onGround: true, rotation: 0 };
+    player = { x: 125, y: floor - 38, size: 38, vy: 0, onGround: true, rotation: 0, cameraClimb:false };
     spikes = []; particles = []; level=bestLevel; score = scoreForLevel(level); speed = 285; spawnIn = 1.35;
     scoreEl.textContent = Math.floor(score); levelEl.textContent=level; running = true; cover.hidden = true; last = performance.now();
     requestAnimationFrame(loop);
@@ -201,7 +201,7 @@
     if(overLava)player.onGround=false;
     if(overLava&&player.y+player.size>=floor+62){endGame();return;}
     const landingFloor=inSpikeRoom?floor+70:floor;
-    if (player.y + player.size >= landingFloor && !overLava) { player.y=landingFloor-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2); }
+    if (player.y + player.size >= landingFloor && !overLava) { player.y=landingFloor-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2);if(landingFloor===floor)player.cameraClimb=false; }
     else { player.onGround=false; player.rotation += dt*5.5; }
     if(player.y>H){endGame();return;}
     spawnIn -= dt;
@@ -217,6 +217,9 @@
           spikes.push({type:'block',x,y,w:blockW,h:blockH,secretClimb:true});
           if(i%2===0)spikes.push({type:'coin',x:x+(blockW-22)/2,y:y-25,w:22,h:22});
         }
+        const topY=floor-38-(count-1)*rise,lastX=routeX+(count-1)*stepX;
+        spikes.push({type:'block',x:lastX+blockW-4,y:topY,w:500,h:blockH,secretClimb:true});
+        const climbRoute=spikes.find(s=>s.type==='climbRoute');climbRoute.w+=500;
       } else if(score>60 && Math.random()<.16 && !spikes.some(s=>s.type==='coin')) {
         // Velg ett langt, sammenhengende hemmelig rom: med lava eller med pigger.
         const pitX=W+10,routeCount=16+Math.floor(Math.random()*5),gap=Math.round(speed*(2*690/1850)*.9),step=230+gap,entranceOffset=Math.round(speed*.15),pitW=entranceOffset+routeCount*step-gap;
@@ -280,7 +283,7 @@
       const overlapsX=px+ps > s.x+5 && px < s.x+s.w-5;
       if (s.type==='block' && s.spikeTop && overlapsX && py+ps > obstacleY-23 && py < obstacleY+5) { endGame(); return; }
       if (s.type==='block' && !s.spikeTop && overlapsX && player.vy >= 0 && previousBottom <= obstacleY+5 && player.y+player.size >= obstacleY) {
-        player.y=obstacleY-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2);
+        player.y=obstacleY-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2);if(s.secretClimb)player.cameraClimb=true;
         continue;
       }
       if(s.type==='block'&&s.secretPlatform)continue;
@@ -300,7 +303,7 @@
       {block:'#80613f',edge:'#ffe0a1',spike:'#ff8b53'}
     ][(level-1)%4];
     const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,palette[0]); sky.addColorStop(1,palette[1]); ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
-    ctx.save();const climbOpen=player&&spikes.some(s=>s.type==='climbRoute'&&player.x+player.size>s.x&&player.x<s.x+s.w);const cameraShift=climbOpen?Math.max(0,floor-55-(player.y+player.size)):0;ctx.translate(0,cameraShift);
+    ctx.save();const climbOpen=player&&(player.cameraClimb||spikes.some(s=>s.type==='climbRoute'&&player.x+player.size>s.x&&player.x<s.x+s.w));const cameraShift=climbOpen?Math.max(0,floor-55-(player.y+player.size)):0;ctx.translate(0,cameraShift);
     // Glødende ruter i bakgrunnen
     ctx.strokeStyle='#777cff18'; ctx.lineWidth=1;
     for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
@@ -402,7 +405,7 @@
   startButton.addEventListener('click', reset);
   window.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault(); if(!running) reset(); else jump();} });
   canvas.addEventListener('pointerdown', () => running ? jump() : reset());
-  player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0}; score=0;
+  player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0,cameraClimb:false}; score=0;
   refreshSkinButtons();
   draw();
 })();
