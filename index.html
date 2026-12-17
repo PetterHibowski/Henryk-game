@@ -220,6 +220,7 @@
         const topY=floor-38-(count-1)*rise,lastX=routeX+(count-1)*stepX;
         const plateauX=lastX+blockW-4;
         spikes.push({type:'block',x:plateauX,y:topY,w:500,h:blockH,secretClimb:true});
+        spikes.push({type:'summitReward',x:plateauX+420,y:topY-32,w:30,h:30});
         const climbRoute=spikes.find(s=>s.type==='climbRoute');climbRoute.w+=500;
       } else if(score>60 && Math.random()<.16 && !spikes.some(s=>s.type==='coin')) {
         // Velg ett langt, sammenhengende hemmelig rom: med lava eller med pigger.
@@ -268,6 +269,10 @@
     const px=player.x+5, py=player.y+5, ps=player.size-10;
     for (const s of spikes) {
       if(s.type==='climbRoute')continue;
+      if(s.type==='summitReward'){
+        if(px+ps>s.x&&px<s.x+s.w&&py+ps>s.y&&py<s.y+s.h){s.type='collected';score+=100;coins+=20;scoreEl.textContent=Math.floor(score);coinsEl.textContent=coins;puff(s.x+s.w/2,s.y,'#ffe58c',24);try{localStorage.setItem('piggsprett-coins',String(coins));}catch(_){}}
+        continue;
+      }
       if(s.type==='coin') {
         if(px+ps>s.x && px<s.x+s.w && py+ps>s.y && py<s.y+s.h) {
           s.type='collected'; coins++; coinsEl.textContent=coins; puff(s.x+11,s.y+11,'#ffe58c',10);
@@ -345,6 +350,9 @@
     // Pigger
     for(const s of spikes){
       if(s.type==='climbRoute')continue;
+      if(s.type==='summitReward'){
+        const bob=Math.sin(score*.18)*4,cx=s.x+s.w/2,cy=s.y+s.h/2+bob;ctx.save();ctx.shadowColor='#ffe36d';ctx.shadowBlur=16;ctx.fillStyle='#ffd84f';ctx.strokeStyle='#fff4b8';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<10;i++){const r=i%2===0?14:6,a=-Math.PI/2+i*Math.PI/5;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff2a6';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('+100 / +20',cx,s.y-5+bob);ctx.restore();continue;
+      }
       if(s.type==='coin'){
         if(!spikes.some(other=>other.type==='coin'&&other.x<s.x)){const room=spikes.find(other=>other.type==='lava'||other.type==='spikeRoom');const routeLabel=room?(room.type==='lava'?'LAVA-ROM':'PIGG-ROM'):'HEMMELIG RUTE!';ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff1a8';ctx.shadowColor='#ffcc4a';ctx.shadowBlur=8;ctx.fillText(routeLabel,s.x+56,s.y-12);ctx.restore();}
         const bob=Math.sin((score*8+s.x)*.04)*3;ctx.save();ctx.shadowColor='#ffe58c';ctx.shadowBlur=14;ctx.fillStyle='#ffdb59';ctx.beginPath();ctx.arc(s.x+11,s.y+11+bob,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff2b0';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#aa6b24';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('★',s.x+11,s.y+15+bob);ctx.restore();continue;
