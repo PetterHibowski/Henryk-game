@@ -183,7 +183,7 @@
     speed = Math.min(540, 285 + score * 1.8);
     scoreEl.textContent = Math.floor(score);
     // Flere typer hemmelige myntruter dukker opp gjennom banen.
-    if(score>12 && Math.random()<dt*.10 && !spikes.some(s=>s.type==='coin'||s.type==='lava'||s.type==='spikeRoom')) {
+    if(score>12 && Math.random()<dt*.10 && !spikes.some(s=>s.type==='coin'||s.type==='lava'||s.type==='spikeRoom'||s.type==='climbRoute')) {
       const count=4+Math.floor(Math.random()*5), startX=W+30, baseY=floor-(75+Math.random()*40), route=Math.floor(Math.random()*4);
       for(let i=0;i<count;i++) {
         let y=baseY;
@@ -206,8 +206,17 @@
     if(player.y>H){endGame();return;}
     spawnIn -= dt;
     if (spawnIn <= 0) {
-      if(spikes.some(s=>s.type==='lava'||s.type==='spikeRoom')) {
+      if(spikes.some(s=>s.type==='lava'||s.type==='spikeRoom'||s.type==='climbRoute')) {
         spawnIn=.25;
+      } else if(score>60 && Math.random()<.1 && !spikes.some(s=>s.type==='coin')) {
+        // Hemmelig stigende trapp med mynter; kameraet følger når figuren klatrer.
+        const routeX=W+10,count=8+Math.floor(Math.random()*5),blockW=100,blockH=28,stepX=Math.round(speed*.68),rise=44;
+        spikes.push({type:'climbRoute',x:routeX,w:count*stepX+blockW});
+        for(let i=0;i<count;i++){
+          const x=routeX+i*stepX,y=floor-38-i*rise;
+          spikes.push({type:'block',x,y,w:blockW,h:blockH,secretClimb:true});
+          if(i%2===0)spikes.push({type:'coin',x:x+(blockW-22)/2,y:y-25,w:22,h:22});
+        }
       } else if(score>60 && Math.random()<.16 && !spikes.some(s=>s.type==='coin')) {
         // Velg ett langt, sammenhengende hemmelig rom: med lava eller med pigger.
         const pitX=W+10,routeCount=16+Math.floor(Math.random()*5),gap=Math.round(speed*(2*690/1850)*.9),step=230+gap,entranceOffset=Math.round(speed*.15),pitW=entranceOffset+routeCount*step-gap;
@@ -254,6 +263,7 @@
     spikes = spikes.filter(s => s.x+s.w > -10);
     const px=player.x+5, py=player.y+5, ps=player.size-10;
     for (const s of spikes) {
+      if(s.type==='climbRoute')continue;
       if(s.type==='coin') {
         if(px+ps>s.x && px<s.x+s.w && py+ps>s.y && py<s.y+s.h) {
           s.type='collected'; coins++; coinsEl.textContent=coins; puff(s.x+11,s.y+11,'#ffe58c',10);
@@ -290,6 +300,7 @@
       {block:'#80613f',edge:'#ffe0a1',spike:'#ff8b53'}
     ][(level-1)%4];
     const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,palette[0]); sky.addColorStop(1,palette[1]); ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+    ctx.save();const cameraShift=player?Math.max(0,floor-55-(player.y+player.size)):0;ctx.translate(0,cameraShift);
     // Glødende ruter i bakgrunnen
     ctx.strokeStyle='#777cff18'; ctx.lineWidth=1;
     for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
@@ -329,6 +340,7 @@
     }
     // Pigger
     for(const s of spikes){
+      if(s.type==='climbRoute')continue;
       if(s.type==='coin'){
         if(!spikes.some(other=>other.type==='coin'&&other.x<s.x)){const room=spikes.find(other=>other.type==='lava'||other.type==='spikeRoom');const routeLabel=room?(room.type==='lava'?'LAVA-ROM':'PIGG-ROM'):'HEMMELIG RUTE!';ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff1a8';ctx.shadowColor='#ffcc4a';ctx.shadowBlur=8;ctx.fillText(routeLabel,s.x+56,s.y-12);ctx.restore();}
         const bob=Math.sin((score*8+s.x)*.04)*3;ctx.save();ctx.shadowColor='#ffe58c';ctx.shadowBlur=14;ctx.fillStyle='#ffdb59';ctx.beginPath();ctx.arc(s.x+11,s.y+11+bob,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff2b0';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#aa6b24';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('★',s.x+11,s.y+15+bob);ctx.restore();continue;
@@ -361,7 +373,7 @@
         ctx.beginPath();ctx.moveTo(24,21);ctx.lineTo(42,31);ctx.lineTo(50,31);ctx.lineTo(44,21);ctx.closePath();ctx.fill();
         ctx.fillStyle='#b9f5ff';ctx.fillRect(12,13,8,5);ctx.fillRect(27,13,8,5);ctx.restore();
       } else if(s.type==='block'){
-        ctx.save();ctx.shadowColor=hazards.edge;ctx.shadowBlur=12;ctx.fillStyle=s.secretPlatform?'#369ab2':hazards.block;ctx.fillRect(s.x,s.y,s.w,s.h);ctx.shadowBlur=0;
+        ctx.save();ctx.shadowColor=hazards.edge;ctx.shadowBlur=12;ctx.fillStyle=s.secretPlatform?'#369ab2':s.secretClimb?'#45a98d':hazards.block;ctx.fillRect(s.x,s.y,s.w,s.h);ctx.shadowBlur=0;
         ctx.strokeStyle=hazards.edge;ctx.lineWidth=3;ctx.strokeRect(s.x+2,s.y+2,s.w-4,s.h-4);
         if(!s.secretPlatform){ctx.fillStyle='#71428f';ctx.fillRect(s.x+5,s.y+9,4,5);ctx.fillRect(s.x+s.w-9,s.y+9,4,5);}
         if(s.spikeTop){ctx.beginPath();ctx.moveTo(s.x+3,s.y+1);ctx.lineTo(s.x+s.w/2,s.y-20);ctx.lineTo(s.x+s.w-3,s.y+1);ctx.closePath();ctx.fillStyle=hazards.spike;ctx.fill();ctx.strokeStyle=hazards.edge;ctx.lineWidth=1.5;ctx.stroke();}
@@ -385,6 +397,7 @@
     if(selectedSkin==='ocean') { ctx.strokeStyle='#e6fdff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,14);ctx.quadraticCurveTo(-8,9,-3,14);ctx.quadraticCurveTo(2,19,7,14);ctx.quadraticCurveTo(11,10,14,13);ctx.stroke(); }
     ctx.restore();
     for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);}ctx.globalAlpha=1;
+    ctx.restore();
   }
   startButton.addEventListener('click', reset);
   window.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault(); if(!running) reset(); else jump();} });
