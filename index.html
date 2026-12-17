@@ -270,7 +270,7 @@
     for (const s of spikes) {
       if(s.type==='climbRoute')continue;
       if(s.type==='summitReward'){
-        if(px+ps>s.x&&px<s.x+s.w&&py+ps>s.y&&py<s.y+s.h){s.type='collected';score+=100;coins+=20;scoreEl.textContent=Math.floor(score);coinsEl.textContent=coins;puff(s.x+s.w/2,s.y,'#ffe58c',24);for(const piece of spikes)if(piece.secretClimb)piece.type='collected';player.onGround=false;try{localStorage.setItem('piggsprett-coins',String(coins));}catch(_){}}
+        if(px+ps>s.x&&px<s.x+s.w&&py+ps>s.y&&py<s.y+s.h){s.type='collected';score+=100;coins+=20;scoreEl.textContent=Math.floor(score);coinsEl.textContent=coins;puff(s.x+s.w/2,s.y,'#ffe58c',24);for(const piece of spikes)if(piece.secretClimb)piece.type='collected';player.onGround=false;player.vy=300;player.y+=8;try{localStorage.setItem('piggsprett-coins',String(coins));}catch(_){}}
         continue;
       }
       if(s.type==='coin') {
