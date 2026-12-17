@@ -109,7 +109,7 @@
   const trailPicker=document.getElementById('trailPicker');
   const trails=[
     {id:'stars',name:'Stjerner',cost:40,color:'#ffe58c',glyph:'✦'}, {id:'flame',name:'Flammer',cost:70,color:'#ff704d',glyph:'🔥'},
-    {id:'bubbles',name:'Bobler',cost:90,color:'#62dfff',glyph:'○'}, {id:'rainbow',name:'Regnbue',cost:120,color:'#ff73cf',glyph:'◆'},
+    {id:'bubbles',name:'Bobler',cost:90,color:'#62dfff',glyph:'○'}, {id:'rainbow',name:'Regnbue',cost:120,color:'#ff73cf',glyph:'◆',kind:'rainbow'},
     {id:'leaves',name:'Blader',cost:150,color:'#64e88b',glyph:'❧'}, {id:'ice',name:'Is',cost:180,color:'#b9f5ff',glyph:'❄'},
     {id:'hearts',name:'Hjerter',cost:220,color:'#ff6c9b',glyph:'♥'}, {id:'lightning',name:'Lyn',cost:260,color:'#fff06a',glyph:'ϟ'},
     {id:'galaxy',name:'Galakse',cost:310,color:'#b981ff',glyph:'✧'}, {id:'ghost',name:'Spøkelser',cost:360,color:'#e9edff',glyph:'☾'},
@@ -161,7 +161,7 @@
     try{localStorage.setItem('piggsprett-coins',String(coins));localStorage.setItem('piggsprett-trails-owned',JSON.stringify(ownedTrails));localStorage.setItem('piggsprett-trail-selected',selectedTrail);}catch(_){}
     refreshTrailButtons();if(player)draw();
   }
-  let player, spikes=[], particles=[], score=0, speed, running = false, last = 0, spawnIn = 0, best = 0, level=1, bestLevel=1;
+  let player, spikes=[], particles=[], trailPoints=[], score=0, speed, running = false, last = 0, spawnIn = 0, best = 0, level=1, bestLevel=1;
   try { best = Number(localStorage.getItem('piggsprett-best')) || 0; bestLevel=Number(localStorage.getItem('piggsprett-level'))||1; } catch (_) {}
   function scoreForLevel(n) { return n<=1 ? 0 : n===2 ? 1000 : 10000+(n-3)*10000; }
   function levelForScore(points) {
@@ -172,7 +172,7 @@
   }
   function reset() {
     player = { x: 125, y: floor - 38, size: 38, vy: 0, onGround: true, rotation: 0, cameraClimb:false };
-    spikes = []; particles = []; level=bestLevel; score = scoreForLevel(level); speed = 285; spawnIn = 1.35;
+    spikes = []; particles = []; trailPoints=[];trailTimer=0;level=bestLevel; score = scoreForLevel(level); speed = 285; spawnIn = 1.35;
     scoreEl.textContent = Math.floor(score); levelEl.textContent=level; running = true; cover.hidden = true; last = performance.now();
     requestAnimationFrame(loop);
   }
@@ -211,7 +211,9 @@
   }
   function update(dt) {
     score += dt * 10;
-    if(selectedTrail){trailTimer+=dt;if(trailTimer>=.035){trailTimer=0;const trail=trails.find(t=>t.id===selectedTrail),size=4+Math.random()*2;particles.push({x:player.x-5,y:player.y+player.size/2+(Math.random()-.5)*20,vx:-45-Math.random()*65,vy:(Math.random()-.5)*50,life:.38,max:.38,color:trail.color,size,glyph:trail.glyph});}}
+    for(const point of trailPoints){point.x-=speed*dt;point.life-=dt;}
+    trailPoints=trailPoints.filter(point=>point.life>0);
+    if(selectedTrail){trailTimer+=dt;if(trailTimer>=.015){trailTimer=0;const trail=trails.find(t=>t.id===selectedTrail);trailPoints.push({x:player.x+player.size*.25,y:player.y+player.size/2,life:.55,max:.55,color:trail.color});}}
     level=levelForScore(score);
     if(level>bestLevel){bestLevel=level;try{localStorage.setItem('piggsprett-level',String(bestLevel));}catch(_){}}
     levelEl.textContent=level;
@@ -434,6 +436,14 @@
     const supportY=player.onGround ? player.y+player.size : floor;
     const shadowScale=Math.max(.42,1-Math.max(0,floor-(player.y+player.size))/210);
     ctx.save();ctx.globalAlpha=player.onGround ? .2 : .08;ctx.fillStyle='#080b22';ctx.beginPath();ctx.ellipse(player.x+player.size/2,supportY+3,player.size*.72*shadowScale,4*shadowScale,0,0,Math.PI*2);ctx.fill();ctx.restore();
+    if(selectedTrail&&trailPoints.length>1){
+      const trail=trails.find(t=>t.id===selectedTrail),rainbowColors=['#ff4d6d','#ff9f43','#ffe66d','#55dd77','#4ddcff','#6688ff','#d66bff'];
+      ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+      const drawRibbon=(color,width,offset)=>{ctx.globalAlpha=.78;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=trail.kind==='rainbow'?0:8;ctx.beginPath();for(let i=0;i<trailPoints.length;i++){const point=trailPoints[i],before=trailPoints[Math.max(0,i-1)],after=trailPoints[Math.min(trailPoints.length-1,i+1)],dx=after.x-before.x,dy=after.y-before.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,x=point.x+nx*offset,y=point.y+ny*offset;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();};
+      if(trail.kind==='rainbow')rainbowColors.forEach((color,index)=>drawRibbon(color,4,(index-(rainbowColors.length-1)/2)*3.5));
+      else drawRibbon(trail.color,7,0);
+      ctx.restore();
+    }
     ctx.save();ctx.translate(player.x+player.size/2,player.y+player.size/2);ctx.rotate(player.rotation);
     const skin=skins[selectedSkin];
     ctx.shadowColor=skin.glow;ctx.shadowBlur=10;ctx.fillStyle=skin.base;ctx.fillRect(-player.size/2,-player.size/2,player.size,player.size);
