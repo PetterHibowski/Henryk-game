@@ -201,8 +201,8 @@
     if(overLava)player.onGround=false;
     if(overLava&&player.y+player.size>=floor+62){endGame();return;}
     const landingFloor=inSpikeRoom?floor+70:overLava?floor+38:floor;
-    if (player.y + player.size >= landingFloor) { player.y=landingFloor-player.size; player.vy=0; player.onGround=true; player.rotation=0; }
-    else player.rotation += dt*5.5;
+    if (player.y + player.size >= landingFloor) { player.y=landingFloor-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2); }
+    else { player.onGround=false; player.rotation += dt*5.5; }
     if(player.y>H){endGame();return;}
     spawnIn -= dt;
     if (spawnIn <= 0) {
@@ -264,7 +264,7 @@
       const overlapsX=px+ps > s.x+5 && px < s.x+s.w-5;
       if (s.type==='block' && s.spikeTop && overlapsX && py+ps > obstacleY-23 && py < obstacleY+5) { endGame(); return; }
       if (s.type==='block' && !s.spikeTop && overlapsX && player.vy >= 0 && previousBottom <= obstacleY+5 && player.y+player.size >= obstacleY) {
-        player.y=obstacleY-player.size; player.vy=0; player.onGround=true; player.rotation=0;
+        player.y=obstacleY-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2);
         continue;
       }
       if(s.type==='block'&&s.secretPlatform)continue;
