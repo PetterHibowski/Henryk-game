@@ -213,7 +213,7 @@
     score += dt * 10;
     for(const point of trailPoints){point.x-=speed*dt;point.life-=dt;}
     trailPoints=trailPoints.filter(point=>point.life>0);
-    if(selectedTrail){trailTimer+=dt;if(trailTimer>=.015){trailTimer=0;const half=player.size/2,c=Math.cos(player.rotation),sn=Math.sin(player.rotation);for(let lane=0;lane<7;lane++){const localY=-half+lane*(player.size/6),localX=-half;trailPoints.push({x:player.x+half+localX*c-localY*sn,y:player.y+half+localX*sn+localY*c,lane,life:.55,max:.55});}}}
+    if(selectedTrail){trailTimer+=dt;if(trailTimer>=.015){trailTimer=0;for(let lane=0;lane<7;lane++)trailPoints.push({x:player.x-1,y:player.y+lane*(player.size/6),lane,life:.55,max:.55});}}
     level=levelForScore(score);
     if(level>bestLevel){bestLevel=level;try{localStorage.setItem('piggsprett-level',String(bestLevel));}catch(_){}}
     levelEl.textContent=level;
