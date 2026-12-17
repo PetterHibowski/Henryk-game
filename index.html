@@ -236,9 +236,9 @@
           spikes.push({x:W+10+i*(size+2),w:size,h:size,type:'block',y:floor-size,spikeTop:Math.random()<0.28});
         }
       } else if (score > 35 && Math.random() < 0.38) {
-        // Flygende blokker svever over bakken.
-        const size=34+Math.random()*12, y=floor-(80+Math.random()*65);
-        spikes.push({x:W+10,w:size,h:size,type:'block',y});
+        // Flygende blokker kan komme stablet oppå hverandre.
+        const size=34+Math.random()*12, y=floor-(80+Math.random()*65),count=2+Math.floor(Math.random()*2);
+        for(let i=0;i<count;i++)spikes.push({x:W+10,w:size,h:size,type:'block',y:y-i*(size-2)});
       } else {
         const size=29+Math.random()*14;
         spikes.push({x:W+10,w:size,h:size+5,type:'spike'});
