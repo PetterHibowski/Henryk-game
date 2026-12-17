@@ -200,8 +200,8 @@
     const inSpikeRoom=spikes.some(s=>s.type==='spikeRoom'&&player.x+player.size>s.x&&player.x<s.x+s.w);
     if(overLava)player.onGround=false;
     if(overLava&&player.y+player.size>=floor+62){endGame();return;}
-    const landingFloor=inSpikeRoom?floor+70:overLava?floor+38:floor;
-    if (player.y + player.size >= landingFloor) { player.y=landingFloor-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2); }
+    const landingFloor=inSpikeRoom?floor+70:floor;
+    if (player.y + player.size >= landingFloor && !overLava) { player.y=landingFloor-player.size; player.vy=0; player.onGround=true; player.rotation=Math.round(player.rotation/(Math.PI/2))*(Math.PI/2); }
     else { player.onGround=false; player.rotation += dt*5.5; }
     if(player.y>H){endGame();return;}
     spawnIn -= dt;
@@ -216,7 +216,11 @@
         spikes.push(room);
         for(let i=0;i<routeCount;i++){
           const spotX=pitX+entranceOffset+i*step+step*.5;
-          if(i%2===0)spikes.push({type:'coin',x:spotX,y:room.pathY-29,w:22,h:22});
+          if(roomType==='lava'){
+            const platformX=pitX+entranceOffset+i*step;
+            spikes.push({type:'block',x:platformX,y:room.pathY,w:230,h:14,secretPlatform:true});
+            if(i%2===0)spikes.push({type:'coin',x:platformX+104,y:room.pathY-29,w:22,h:22});
+          } else if(i%2===0)spikes.push({type:'coin',x:spotX,y:room.pathY-29,w:22,h:22});
           if(roomType==='spikeRoom'&&i%3===1)spikes.push({type:'popSpike',x:spotX+85,y:room.pathY,w:42,h:38,groundY:room.pathY,timer:0,triggered:false});
         }
       } else if (level >= 5 && Math.random() < 0.32) {
@@ -334,7 +338,7 @@
         ctx.fillStyle='#30365e';ctx.fillRect(s.x,floor-2,8,H-floor+2);ctx.fillRect(s.x+s.w-8,floor-2,8,H-floor+2);
         const lava=ctx.createLinearGradient(0,lavaY,0,H);lava.addColorStop(0,'#ff632e');lava.addColorStop(.35,'#ca253f');lava.addColorStop(1,'#4c173e');ctx.fillStyle=lava;ctx.fillRect(s.x+8,lavaY,s.w-16,H-lavaY);
         ctx.save();ctx.shadowColor='#ff562e';ctx.shadowBlur=16;ctx.strokeStyle='#ffd85e';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=s.w-16;i+=8){const y=lavaY+Math.sin((i+score*9)*.045)*4;if(i===0)ctx.moveTo(s.x+8+i,y);else ctx.lineTo(s.x+8+i,y);}ctx.stroke();ctx.restore();
-        ctx.fillStyle='#287d94';ctx.fillRect(s.x+s.pathOffset,s.pathY,s.w-s.pathOffset,14);ctx.fillStyle='#9cffff';ctx.fillRect(s.x+s.pathOffset,s.pathY,s.w-s.pathOffset,3);ctx.fillStyle='#145164';ctx.fillRect(s.x+s.pathOffset,s.pathY+12,s.w-s.pathOffset,3);continue;
+        continue;
       }
       if(s.type==='popSpike'){
         if(!s.triggered)continue;
