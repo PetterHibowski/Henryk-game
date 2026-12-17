@@ -213,7 +213,7 @@
     score += dt * 10;
     for(const point of trailPoints){point.x-=speed*dt;point.life-=dt;}
     trailPoints=trailPoints.filter(point=>point.life>0);
-    if(selectedTrail){trailTimer+=dt;if(trailTimer>=.015){trailTimer=0;const trail=trails.find(t=>t.id===selectedTrail);trailPoints.push({x:player.x+player.size*.25,y:player.y+player.size/2,life:.55,max:.55,color:trail.color});}}
+    if(selectedTrail){trailTimer+=dt;if(trailTimer>=.015){trailTimer=0;const half=player.size/2,c=Math.cos(player.rotation),sn=Math.sin(player.rotation);for(let lane=0;lane<7;lane++){const localY=-half+lane*(player.size/6),localX=-half;trailPoints.push({x:player.x+half+localX*c-localY*sn,y:player.y+half+localX*sn+localY*c,lane,life:.55,max:.55});}}}
     level=levelForScore(score);
     if(level>bestLevel){bestLevel=level;try{localStorage.setItem('piggsprett-level',String(bestLevel));}catch(_){}}
     levelEl.textContent=level;
@@ -439,9 +439,8 @@
     if(selectedTrail&&trailPoints.length>1){
       const trail=trails.find(t=>t.id===selectedTrail),rainbowColors=['#ff4d6d','#ff9f43','#ffe66d','#55dd77','#4ddcff','#6688ff','#d66bff'];
       ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
-      const drawRibbon=(color,width,offset)=>{ctx.globalAlpha=.78;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=trail.kind==='rainbow'?0:8;ctx.beginPath();for(let i=0;i<trailPoints.length;i++){const point=trailPoints[i],before=trailPoints[Math.max(0,i-1)],after=trailPoints[Math.min(trailPoints.length-1,i+1)],dx=after.x-before.x,dy=after.y-before.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,x=point.x+nx*offset,y=point.y+ny*offset;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();};
-      if(trail.kind==='rainbow')rainbowColors.forEach((color,index)=>drawRibbon(color,4,(index-(rainbowColors.length-1)/2)*3.5));
-      else drawRibbon(trail.color,7,0);
+      const drawRibbon=(points,color,width)=>{if(points.length<2)return;ctx.globalAlpha=.78;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=trail.kind==='rainbow'?0:8;ctx.beginPath();for(let i=0;i<points.length;i++){const point=points[i],before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)],dx=after.x-before.x,dy=after.y-before.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,offset=(point.lane-3)*.8,x=point.x+nx*offset,y=point.y+ny*offset;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();};
+      for(let lane=0;lane<7;lane++){const points=trailPoints.filter(point=>point.lane===lane);drawRibbon(points,trail.kind==='rainbow'?rainbowColors[lane]:trail.color,trail.kind==='rainbow'?4:3.5);}
       ctx.restore();
     }
     ctx.save();ctx.translate(player.x+player.size/2,player.y+player.size/2);ctx.rotate(player.rotation);
