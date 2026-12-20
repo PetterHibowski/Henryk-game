@@ -73,7 +73,7 @@
         <div class="card"><h2 id="title">Klar for å hoppe?</h2><p id="message">Trykk på knappen, så løper figuren av seg selv. Hopp over piggene!</p><button id="start">START SPILLET</button></div>
       </div>
     </div>
-    <p class="help">Hopp med <kbd>MELLOMROM</kbd>, <kbd>↑</kbd> eller trykk på skjermen</p>
+    <p class="help">Hopp med <kbd>MELLOMROM</kbd>, <kbd>↑</kbd> eller trykk. Treff en rund kule for ett ekstra hopp.</p>
   </main>
 <script>
 (() => {
@@ -171,14 +171,15 @@
     return 4+Math.floor((points-20000)/10000);
   }
   function reset() {
-    player = { x: 125, y: floor - 38, size: 38, vy: 0, onGround: true, rotation: 0, cameraClimb:false };
+    player = { x: 125, y: floor - 38, size: 38, vy: 0, onGround: true, rotation: 0, cameraClimb:false, airJumps:0 };
     spikes = []; particles = []; trailPoints=[];trailTimer=0;level=bestLevel; score = scoreForLevel(level); speed = 285; spawnIn = 1.35;
     scoreEl.textContent = Math.floor(score); levelEl.textContent=level; running = true; cover.hidden = true; last = performance.now();
     requestAnimationFrame(loop);
   }
   function jump() {
     if (!running) return;
-    if (player.onGround) { player.vy = -690; player.onGround = false; puff(player.x + 18, floor, '#8fffe0', 7); }
+    if (player.onGround) { player.vy = -690; player.onGround = false; player.airJumps=0; puff(player.x + 18, floor, '#8fffe0', 7); }
+    else if(player.airJumps>0){player.vy=-650;player.airJumps--;puff(player.x+18,player.y+player.size,'#ffe36d',10);}
   }
   function endGame() {
     running = false;
@@ -294,8 +295,9 @@
         const topY=y-(count-1)*(size-2);
         spikes.push({type:'coin',x:W+10+size/2-11,y:topY-25,w:22,h:22});
       } else {
-        const size=29+Math.random()*14,count=1+Math.floor(Math.random()*5);
+        const size=29+Math.random()*14,count=1+Math.floor(Math.random()*10);
         for(let i=0;i<count;i++)spikes.push({x:W+10+i*(size+2),w:size,h:size+5,type:'spike'});
+        if(count>=6){const orbX=W+10+count*(size+2)/2-14;spikes.push({type:'orb',x:orbX,y:floor-150,w:28,h:28});}
       }
       spawnIn=Math.max(.9, 1.45+Math.random()*.7-score*.0015);
     }
@@ -307,6 +309,10 @@
     const px=player.x+5, py=player.y+5, ps=player.size-10;
     for (const s of spikes) {
       if(s.type==='climbRoute')continue;
+      if(s.type==='orb'){
+        if(px+ps>s.x&&px<s.x+s.w&&py+ps>s.y&&py<s.y+s.h){s.type='collected';player.airJumps=1;puff(s.x+s.w/2,s.y+s.h/2,'#8fffe0',16);}
+        continue;
+      }
       if(s.type==='summitReward'){
         if(px+ps>s.x&&px<s.x+s.w&&py+ps>s.y&&py<s.y+s.h){s.type='collected';score+=100;coins+=20;scoreEl.textContent=Math.floor(score);coinsEl.textContent=coins;puff(s.x+s.w/2,s.y,'#ffe58c',24);for(const piece of spikes)if(piece.secretClimb)piece.type='collected';player.onGround=false;player.vy=300;player.y+=8;try{localStorage.setItem('piggsprett-coins',String(coins));}catch(_){}}
         continue;
@@ -388,6 +394,9 @@
     // Pigger
     for(const s of spikes){
       if(s.type==='climbRoute')continue;
+      if(s.type==='orb'){
+        const bob=Math.sin(score*.16+s.x)*3,cx=s.x+s.w/2,cy=s.y+s.h/2+bob;ctx.save();ctx.shadowColor='#7dffdf';ctx.shadowBlur=18;ctx.fillStyle='#64f2d0';ctx.beginPath();ctx.arc(cx,cy,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e1fff7';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#284368';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('↑',cx,cy+5);ctx.restore();continue;
+      }
       if(s.type==='summitReward'){
         const bob=Math.sin(score*.18)*4,cx=s.x+s.w/2,cy=s.y+s.h/2+bob;ctx.save();ctx.shadowColor='#ffe36d';ctx.shadowBlur=16;ctx.fillStyle='#ffd84f';ctx.strokeStyle='#fff4b8';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<10;i++){const r=i%2===0?14:6,a=-Math.PI/2+i*Math.PI/5;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff2a6';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('+100 / +20',cx,s.y-5+bob);ctx.restore();continue;
       }
@@ -463,7 +472,7 @@
   startButton.addEventListener('click', reset);
   window.addEventListener('keydown', e => { if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault(); if(!running) reset(); else jump();} });
   canvas.addEventListener('pointerdown', () => running ? jump() : reset());
-  player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0,cameraClimb:false}; score=0;
+  player={x:125,y:floor-38,size:38,vy:0,onGround:true,rotation:0,cameraClimb:false,airJumps:0}; score=0;
   refreshSkinButtons();
   refreshTrailButtons();
   draw();
