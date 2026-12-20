@@ -294,8 +294,8 @@
         const topY=y-(count-1)*(size-2);
         spikes.push({type:'coin',x:W+10+size/2-11,y:topY-25,w:22,h:22});
       } else {
-        const size=29+Math.random()*14;
-        spikes.push({x:W+10,w:size,h:size+5,type:'spike'});
+        const size=29+Math.random()*14,count=1+Math.floor(Math.random()*5);
+        for(let i=0;i<count;i++)spikes.push({x:W+10+i*(size+2),w:size,h:size+5,type:'spike'});
       }
       spawnIn=Math.max(.9, 1.45+Math.random()*.7-score*.0015);
     }
