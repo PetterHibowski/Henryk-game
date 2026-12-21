@@ -395,7 +395,7 @@
     for(const s of spikes){
       if(s.type==='climbRoute')continue;
       if(s.type==='orb'){
-        const bob=Math.sin(score*.16+s.x)*3,cx=s.x+s.w/2,cy=s.y+s.h/2+bob;ctx.save();ctx.shadowColor='#7dffdf';ctx.shadowBlur=18;ctx.fillStyle='#64f2d0';ctx.beginPath();ctx.arc(cx,cy,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e1fff7';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#284368';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('↑',cx,cy+5);ctx.restore();continue;
+        const bob=Math.sin(score*.16+s.x)*3,cx=s.x+s.w/2,cy=s.y+s.h/2+bob;ctx.save();ctx.shadowColor='#7dffdf';ctx.shadowBlur=18;ctx.fillStyle='#64f2d0';ctx.beginPath();ctx.arc(cx,cy,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e1fff7';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#284368';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('↑↑',cx,cy+4);ctx.restore();continue;
       }
       if(s.type==='summitReward'){
         const bob=Math.sin(score*.18)*4,cx=s.x+s.w/2,cy=s.y+s.h/2+bob;ctx.save();ctx.shadowColor='#ffe36d';ctx.shadowBlur=16;ctx.fillStyle='#ffd84f';ctx.strokeStyle='#fff4b8';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<10;i++){const r=i%2===0?14:6,a=-Math.PI/2+i*Math.PI/5;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff2a6';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('+100 / +20',cx,s.y-5+bob);ctx.restore();continue;
